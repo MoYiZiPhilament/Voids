@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voids 谱面生成器 / Voids Chart Generator</title>
+<style>
+  :root {
+    --bg: #0e1116;
+    --panel: #161b24;
+    --panel-2: #1c2330;
+    --border: #2a3342;
+    --text: #dce3ed;
+    --muted: #8b96a8;
+    --accent: #5aa9ff;
+    --accent-2: #7c6bff;
+    --ok: #7fd88f;
+    --danger: #ff6b7a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.5 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    display: flex; align-items: baseline; gap: 12px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  header h1 { font-size: 18px; letter-spacing: .5px; }
+  header .sub { color: var(--muted); font-size: 12px; }
+  header .dot { color: var(--accent); font-weight: 700; }
+
+  main { flex: 1; display: flex; gap: 16px; padding: 16px; min-height: 0; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
+
+  /* 左侧表单 / Left form */
+  .left {
+    width: 340px; flex-shrink: 0;
+    padding: 16px;
+    display: flex; flex-direction: column; gap: 12px;
+    overflow-y: auto;
+  }
+  .group-title { font-size: 12px; color: var(--muted); letter-spacing: .5px; }
+
+  .type-cards { display: grid; gap: 8px; }
+  .type-card {
+    display: block; padding: 8px 10px;
+    background: var(--panel-2);
+    border: 1px solid var(--border); border-radius: 8px;
+    cursor: pointer; position: relative;
+    transition: border-color .15s, background .15s;
+  }
+  .type-card:hover { border-color: var(--accent); }
+  .type-card:has(input:checked) {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent) inset;
+    background: rgba(90, 169, 255, .08);
+  }
+  .type-card input { position: absolute; opacity: 0; pointer-events: none; }
+  .tc-main { display: block; font-weight: 600; }
+  .tc-sub {
+    display: block; color: var(--muted); font-size: 11px;
+    font-family: ui-monospace, Consolas, "Cascadia Mono", monospace;
+  }
+
+  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .field label em { color: var(--accent); font-style: normal; margin-left: 2px; }
+  .field input[type="number"] {
+    width: 100%; padding: 8px 10px;
+    background: var(--panel-2);
+    border: 1px solid var(--border); border-radius: 6px;
+    color: var(--text); font: inherit;
+  }
+  .field input[type="number"]:focus { outline: none; border-color: var(--accent); }
+  .field .hint { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .field.optional.disabled { opacity: .4; pointer-events: none; }
+
+  .switch-row { display: flex; justify-content: space-between; align-items: center; }
+  .switch-row label { margin: 0; font-size: 13px; color: var(--text); }
+  .switch {
+    appearance: none;
+    width: 40px; height: 22px; border-radius: 999px;
+    background: var(--border);
+    position: relative; cursor: pointer;
+    transition: background .15s;
+  }
+  .switch::after {
+    content: ""; position: absolute; top: 2px; left: 2px;
+    width: 18px; height: 18px; border-radius: 50%;
+    background: #fff; transition: left .15s;
+  }
+  .switch:checked { background: var(--accent); }
+  .switch:checked::after { left: 20px; }
+
+  #generate {
+    margin-top: 4px; padding: 10px;
+    border: none; border-radius: 8px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #fff; font-weight: 600; font-size: 14px;
+    cursor: pointer;
+  }
+  #generate:hover { filter: brightness(1.12); }
+  #generate:disabled { opacity: .6; cursor: wait; }
+
+  /* 右侧输出 / Right output */
+  .right { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .toolbar {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .status {
+    font-size: 12px; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .status.ok { color: var(--ok); }
+  .status.err { color: var(--danger); }
+  .toolbar .spacer { flex: 1; }
+  .toolbar button {
+    padding: 5px 12px;
+    background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 6px;
+    font-size: 12px; cursor: pointer;
+  }
+  .toolbar button:hover { border-color: var(--accent); color: var(--accent); }
+
+  #output {
+    flex: 1; width: 100%;
+    resize: none; border: none;
+    border-radius: 0 0 10px 10px;
+    background: #0b0e13; color: #a8c7e8;
+    font: 12px/1.6 ui-monospace, Consolas, "Cascadia Mono", monospace;
+    padding: 12px;
+  }
+  #output:focus { outline: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Voids 谱面生成器</h1>
+  <span class="sub">Voids Chart Generator v__VERSION__ · <span class="dot">localhost:8801</span></span>
+</header>
+
+<main>
+  <!-- 左侧：类型与参数 / Left: type & parameters -->
+  <form id="generator" class="panel left" autocomplete="off">
+    <span class="group-title">类型选择 / TYPE</span>
+    <div class="type-cards">
+      <label class="type-card">
+        <input type="radio" name="type" value="internal-rain" checked>
+        <span class="tc-main">界内黑线雨</span>
+        <span class="tc-sub">RandomArcInternalRain</span>
+      </label>
+      <label class="type-card">
+        <input type="radio" name="type" value="external-rain">
+        <span class="tc-main">界外黑线雨</span>
+        <span class="tc-sub">RandomArcExternalRain</span>
+      </label>
+      <label class="type-card">
+        <input type="radio" name="type" value="cube">
+        <span class="tc-main">界外方块雨</span>
+        <span class="tc-sub">RandomArcCube</span>
+      </label>
+      <label class="type-card">
+        <input type="radio" name="type" value="lowest-rain">
+        <span class="tc-main">轨道黑线雨</span>
+        <span class="tc-sub">RandomArcLowestRain</span>
+      </label>
+    </div>
+
+    <div class="field">
+      <label for="timing">起始时间 Timing<em>*</em></label>
+      <input type="number" id="timing" required min="0" step="1" placeholder="0">
+    </div>
+    <div class="field">
+      <label for="endTiming">终止时间 EndTiming<em>*</em></label>
+      <input type="number" id="endTiming" required min="0" step="1" placeholder="15000">
+    </div>
+    <div class="field">
+      <label for="param1">参数1 · 步进 Step (ms)<em>*</em></label>
+      <input type="number" id="param1" required min="1" step="1" placeholder="1000">
+    </div>
+    <div class="field">
+      <label for="param2">参数2 · 时长 Duration (ms)<em>*</em></label>
+      <input type="number" id="param2" required min="1" step="1" placeholder="20">
+    </div>
+    <div class="field optional" id="param3Field">
+      <label for="param3">参数3 · 间距 Distance</label>
+      <input type="number" id="param3" step="0.01" placeholder="默认 0.5 / default">
+      <div class="hint">仅界外方块雨使用 / used by cube only</div>
+    </div>
+    <div class="field optional" id="param4Field">
+      <label for="param4">参数4 · 大小 Scale</label>
+      <input type="number" id="param4" step="0.01" placeholder="默认 0.25 / default">
+      <div class="hint">仅界外方块雨使用 / used by cube only</div>
+    </div>
+
+    <div class="field switch-row">
+      <label for="isDesignant">是否为 Designant</label>
+      <input type="checkbox" id="isDesignant" class="switch">
+    </div>
+
+    <button type="submit" id="generate">生成 Generate</button>
+  </form>
+
+  <!-- 右侧：文本输出 / Right: text output -->
+  <section class="panel right">
+    <div class="toolbar">
+      <span id="status" class="status">等待生成 / waiting</span>
+      <span class="spacer"></span>
+      <button type="button" id="copy">复制 Copy</button>
+      <button type="button" id="download">下载 Download</button>
+      <button type="button" id="clear">清空 Clear</button>
+    </div>
+    <textarea id="output" readonly spellcheck="false"
+      placeholder="生成结果将显示在这里 / Generated arcs will appear here"></textarea>
+  </section>
+</main>
+
+<script>
+  const form = document.getElementById('generator');
+  const output = document.getElementById('output');
+  const statusEl = document.getElementById('status');
+
+  // 参数3/4 只有界外方块雨会用到：其他类型置灰 / Params 3/4 only apply to cube.
+  const p3Field = document.getElementById('param3Field');
+  const p4Field = document.getElementById('param4Field');
+  const isCube = () => form.querySelector('input[name="type"]:checked').value === 'cube';
+  function syncParamFields() {
+    p3Field.classList.toggle('disabled', !isCube());
+    p4Field.classList.toggle('disabled', !isCube());
+  }
+  form.querySelectorAll('input[name="type"]').forEach(radio =>
+    radio.addEventListener('change', syncParamFields));
+  syncParamFields();
+
+  function setStatus(text, cls = '') {
+    statusEl.textContent = text;
+    statusEl.className = 'status ' + cls;
+  }
+
+  function floatOrNull(id) {
+    const raw = document.getElementById(id).value;
+    return raw === '' ? null : parseFloat(raw);
+  }
+
+  // 生成：调用后端，把结果整体写入右侧文本框 / Generate: POST and fill the output box.
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+
+    const payload = {
+      type: form.querySelector('input[name="type"]:checked').value,
+      timing: +document.getElementById('timing').value,
+      endTiming: +document.getElementById('endTiming').value,
+      param1: +document.getElementById('param1').value,
+      param2: +document.getElementById('param2').value,
+      param3: isCube() ? floatOrNull('param3') : null,
+      param4: isCube() ? floatOrNull('param4') : null,
+      isDesignant: document.getElementById('isDesignant').checked,
+    };
+
+    const button = document.getElementById('generate');
+    button.disabled = true;
+    setStatus('生成中… generating…');
+    try {
+      const response = await fetch('/api/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || `HTTP ${response.status}`);
+      }
+      output.value = data.text;
+      setStatus(`${data.method} · ${data.count} 条弧 · 已暂存 id ${data.id}`, 'ok');
+    } catch (error) {
+      setStatus(`生成失败 / failed: ${error.message}`, 'err');
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  // 工具栏 / Toolbar.
+  document.getElementById('copy').addEventListener('click', async () => {
+    await navigator.clipboard.writeText(output.value);
+    setStatus('已复制到剪贴板 / copied', 'ok');
+  });
+  document.getElementById('clear').addEventListener('click', () => {
+    output.value = '';
+    setStatus('已清空 / cleared');
+  });
+  document.getElementById('download').addEventListener('click', () => {
+    const blob = new Blob([output.value], { type: 'text/plain;charset=utf-8' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `voids-arcs-${Date.now()}.txt`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+  });
+</script>
+</body>
+</html>

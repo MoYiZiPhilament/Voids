@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <RootNamespace>VoidsWeb</RootNamespace>
+        <!-- 版本 / Version：Version/AssemblyVersion/FileVersion 必须是合法的纯数字
+             （NuGet restore 会校验 "1.0.0a" 这类字符串并直接失败），
+             "a" 后缀放在自由文本的 InformationalVersion 中，运行时读到 1.0.0a
+             / Version properties must be valid numeric versions; the "a" suffix
+             lives in the free-text InformationalVersion, read at runtime as 1.0.0a. -->
+        <Version>1.0.0</Version>
+        <InformationalVersion>1.0.0a</InformationalVersion>
+        <AssemblyVersion>1.0.0.0</AssemblyVersion>
+        <FileVersion>1.0.0.0</FileVersion>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\VoidsLibrary\VoidsLibrary.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <!-- 确保网页文件随构建复制到输出目录 / Ensure the page is copied to the output directory. -->
+      <Content Update="wwwroot\**\*.*" CopyToOutputDirectory="PreserveNewest" />
+      <!-- README 随发布打包 / Ship the README in publish output. -->
+      <Content Include="README.md" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
+</Project>
