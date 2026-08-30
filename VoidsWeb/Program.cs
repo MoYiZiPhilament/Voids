@@ -24,8 +24,7 @@ public static class Program
     private static readonly ConcurrentDictionary<Guid, GeneratedChart> Store = new();
 
     /// <summary>当前版本 / Current version（取自程序集 InformationalVersion，如 1.0.0a）。</summary>
-    private static readonly string Version =
-        typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "1.0.0";
+    private const string Version = "1.0.2a";
 
     public static void Main(string[] args)
     {
