@@ -1,6 +1,6 @@
 # VoidsWeb
 
-**版本 / Version：1.0.0a**
+**版本 / Version：1.0.2a**
 
 谱面虚空弧生成器 · Web 版 / Void arc generator, web edition —— 把 VoidsLibrary 的 `ArcUtils` 随机弧效果生成器包装为本地网页工具：左侧填写参数，右侧一键生成并输出完整谱面文本。
 
