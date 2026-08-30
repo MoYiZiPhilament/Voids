@@ -1,7 +1,9 @@
+using VoidsLibrary.Interface;
+
 namespace VoidsLibrary.ChartObject;
 
 /// <summary>地面长条 Hold / A ground hold note，序列化为 <c>hold(timing,endTiming,lane);</c>。</summary>
-public class Hold : IHold
+public class Hold : IHold, IParseable<Hold>
 {
     public Hold(int timing, int endTiming, int lane)
     {

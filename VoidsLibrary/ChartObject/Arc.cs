@@ -1,12 +1,13 @@
 using System.Globalization;
 using System.Text;
+using VoidsLibrary.Interface;
 
 namespace VoidsLibrary.ChartObject;
 
 /// <summary>
 /// 弧（Arc，天空音符）/ An arc (sky note)，序列化为 Arcaea 谱面格式的 <c>arc(...);</c> 语句。
 /// </summary>
-public class Arc : IArc
+public class Arc : IArc, IParseable<Arc>
 {
     /// <summary>弧颜色 / Arc color，序列化为数字 0~3。</summary>
     public enum ArcColor
@@ -162,7 +163,7 @@ public class Arc : IArc
 
     /// <summary>
     /// 反序列化 / Deserializes from an Arcaea chart statement of the form
-    /// <c>arc(timing,endTiming,startX,endX,easing,startY,endY,color,hitSound,type[,smoothness]);[arctap(...),...]</c>，
+    /// <c>arc(timing,endTiming,startX,endX,easing,startY,endY,color,hitSound,type[,smoothness])[arctap(...),...];</c>，
     /// 与 <see cref="ToString"/> 互为逆操作（round-trip 一致；smoothness 与弧点块可省略，
     /// 字段容忍首尾空白，easing 与 type 不区分大小写）。
     /// </summary>
@@ -173,7 +174,7 @@ public class Arc : IArc
     {
         ArgumentNullException.ThrowIfNull(text);
 
-        var body = ChartParsing.Strip(text.Trim(), "arc(", ");", "arc");
+        var body = ChartParsing.Strip(text.Trim(), "arc(", ";", "arc");
 
         // 分离主参数与尾部弧点块 / Separate the main arguments from the trailing arctap block.
         var close = body.IndexOf(')');
