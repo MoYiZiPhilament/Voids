@@ -10,10 +10,13 @@
              "a" 后缀放在自由文本的 InformationalVersion 中，运行时读到 1.0.0a
              / Version properties must be valid numeric versions; the "a" suffix
              lives in the free-text InformationalVersion, read at runtime as 1.0.0a. -->
-        <Version>1.0.0</Version>
+        <Version>1.0.2</Version>
         <InformationalVersion>1.0.0a</InformationalVersion>
-        <AssemblyVersion>1.0.0.0</AssemblyVersion>
-        <FileVersion>1.0.0.0</FileVersion>
+        <AssemblyVersion>1.0.2</AssemblyVersion>
+        <FileVersion>1.0.2</FileVersion>
+        <PackageIcon>20947.png</PackageIcon>
+        <Title>VoidsWeb</Title>
+        <Company>Crystallization</Company>
     </PropertyGroup>
 
     <ItemGroup>
@@ -25,6 +28,13 @@
       <Content Update="wwwroot\**\*.*" CopyToOutputDirectory="PreserveNewest" />
       <!-- README 随发布打包 / Ship the README in publish output. -->
       <Content Include="README.md" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <None Update="20947.png">
+        <Pack>True</Pack>
+        <PackagePath></PackagePath>
+      </None>
     </ItemGroup>
 
 </Project>

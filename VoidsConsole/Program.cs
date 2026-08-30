@@ -1,4 +1,5 @@
 using VoidsLibrary.ChartObject;
+using VoidsLibrary.Interface;
 using VoidsLibrary.Utils;
 
 namespace VoidsConsole;
@@ -51,11 +52,20 @@ class Program
         Console.WriteLine($"Hold round-trip: {holdText} -> {Hold.Parse(holdText)}");
         Console.WriteLine($"Tap round-trip: {tap} -> {Tap.Parse(tap.ToString())}");
 
-        var arcText = "arc(0,4000,0.00,1.00,si,0.50,0.75,0,none,designant,0.50);[arctap(500),arctap(1500)]";
+        var arcText = "arc(0,4000,0.00,1.00,si,0.50,0.75,0,none,designant,0.50)[arctap(500),arctap(1500)];";
         Console.WriteLine($"Arc round-trip: {arcText} -> {Arc.Parse(arcText)}");
 
         // 非法输入 / Invalid input：TryParse 返回 false 而不抛异常 / returns false instead of throwing.
         Console.WriteLine($"TryParse invalid lane: {Tap.TryParse("(1000, 9);", out _)}");
         Console.WriteLine($"TryParse bad format: {Arc.TryParse("arc(0,4000)", out _)}");
+
+        // 6. 泛型分发 / Generic dispatch：Parse/TryParse 统一在 IParseable<T> 上后可经泛型调用。
+        Console.WriteLine($"IParseable<T> dispatch: {ParseViaInterface<Hold>("hold(3000,4000,5);")}");
+    }
+
+    /// <summary>经由 IParseable&lt;T&gt; 泛型分发解析 / Parses through the unified IParseable&lt;T&gt; contract.</summary>
+    private static T ParseViaInterface<T>(string text) where T : IParseable<T>
+    {
+        return T.Parse(text);
     }
 }

@@ -1,7 +1,9 @@
+using VoidsLibrary.Interface;
+
 namespace VoidsLibrary.ChartObject;
 
 /// <summary>地面音符 Tap / A ground tap note，序列化为 <c>(timing,lane);</c>。</summary>
-public class Tap : ITap
+public class Tap : ITap, IParseable<Tap>
 {
     /// <summary>为 Tap 生成的虚空轮廓时长（毫秒）/ Duration in ms of the generated void outline.</summary>
     private const int VoidDuration = 20;
