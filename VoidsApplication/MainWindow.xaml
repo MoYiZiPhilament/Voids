@@ -1,0 +1,201 @@
+<Window x:Class="VoidsApplication.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Voids 谱面生成器 / Voids Chart Generator"
+        Icon="6fba4-ye7dj-001.ico"
+        Width="1120" Height="720" MinWidth="880" MinHeight="560"
+        Background="{StaticResource BgBrush}"
+        FontFamily="Segoe UI, Microsoft YaHei, sans-serif">
+
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- 标题栏 / Header -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="2,0,0,12">
+            <TextBlock Text="Voids 谱面生成器" FontSize="18" FontWeight="Bold"/>
+            <TextBlock x:Name="VersionText" FontSize="12" Foreground="{StaticResource MutedBrush}"
+                       VerticalAlignment="Bottom" Margin="12,0,0,2"/>
+        </StackPanel>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="420"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- 左侧：标签页与表单 / Left: tabs & forms -->
+            <Border Grid.Column="0" Background="{StaticResource PanelBrush}"
+                    BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+                    CornerRadius="10" Margin="0,0,16,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- 顶部标签导航 / Top tabs -->
+                    <Border Grid.Row="0" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
+                        <StackPanel Orientation="Horizontal" Margin="4,4,0,0">
+                            <RadioButton x:Name="TabRain" Style="{StaticResource TabRadio}" GroupName="tabs"
+                                         IsChecked="True" Checked="Tab_Checked">
+                                <StackPanel>
+                                    <TextBlock Text="ArcRain 生成"/>
+                                    <TextBlock Text="rain generator" FontSize="11" Opacity="0.8" FontWeight="Normal"/>
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="TabParse" Style="{StaticResource TabRadio}" GroupName="tabs"
+                                         Checked="Tab_Checked">
+                                <StackPanel>
+                                    <TextBlock Text="反序列化"/>
+                                    <TextBlock Text="voidlize" FontSize="11" Opacity="0.8" FontWeight="Normal"/>
+                                </StackPanel>
+                            </RadioButton>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 页面一：ArcRain 生成 / Page 1: rain generator -->
+                    <ScrollViewer x:Name="PageRain" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="16">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource GroupTitle}" Text="类型选择 / TYPE" Margin="0,0,0,8"/>
+                            <UniformGrid Columns="2" Margin="0,0,0,8">
+                                <RadioButton x:Name="CardInternal" Style="{StaticResource CardRadio}"
+                                             GroupName="type" IsChecked="True" Checked="Type_Changed">
+                                    <StackPanel>
+                                        <TextBlock Text="界内黑线雨" FontWeight="SemiBold"/>
+                                        <TextBlock Text="InternalRain" FontSize="11" FontFamily="Consolas"
+                                                   Foreground="{StaticResource MutedBrush}"/>
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton x:Name="CardExternal" Style="{StaticResource CardRadio}"
+                                             GroupName="type" Checked="Type_Changed">
+                                    <StackPanel>
+                                        <TextBlock Text="界外黑线雨" FontWeight="SemiBold"/>
+                                        <TextBlock Text="ExternalRain" FontSize="11" FontFamily="Consolas"
+                                                   Foreground="{StaticResource MutedBrush}"/>
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton x:Name="CardCube" Style="{StaticResource CardRadio}"
+                                             GroupName="type" Checked="Type_Changed">
+                                    <StackPanel>
+                                        <TextBlock Text="界外方块雨" FontWeight="SemiBold"/>
+                                        <TextBlock Text="Cube" FontSize="11" FontFamily="Consolas"
+                                                   Foreground="{StaticResource MutedBrush}"/>
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton x:Name="CardLowest" Style="{StaticResource CardRadio}"
+                                             GroupName="type" Checked="Type_Changed">
+                                    <StackPanel>
+                                        <TextBlock Text="轨道黑线雨" FontWeight="SemiBold"/>
+                                        <TextBlock Text="LowestRain" FontSize="11" FontFamily="Consolas"
+                                                   Foreground="{StaticResource MutedBrush}"/>
+                                    </StackPanel>
+                                </RadioButton>
+                            </UniformGrid>
+
+                            <TextBlock Style="{StaticResource GroupTitle}" Text="参数 / PARAMETERS" Margin="0,8,0,8"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,0,12">
+                                    <TextBlock Style="{StaticResource FieldLabel}" Text="起始时间 Timing *"/>
+                                    <TextBox x:Name="TimingBox"/>
+                                </StackPanel>
+                                <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,12">
+                                    <TextBlock Style="{StaticResource FieldLabel}" Text="终止时间 EndTiming *"/>
+                                    <TextBox x:Name="EndTimingBox"/>
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,0,12">
+                                    <TextBlock Style="{StaticResource FieldLabel}" Text="参数1 · 步进 Step (ms) *"/>
+                                    <TextBox x:Name="Param1Box"/>
+                                </StackPanel>
+                                <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,12">
+                                    <TextBlock Style="{StaticResource FieldLabel}" Text="参数2 · 时长 Duration (ms) *"/>
+                                    <TextBox x:Name="Param2Box"/>
+                                </StackPanel>
+
+                                <StackPanel x:Name="Param3Field" Grid.Row="2" Grid.Column="0" Margin="0,0,0,12">
+                                    <TextBlock Style="{StaticResource FieldLabel}" Text="参数3 · 间距 Distance"/>
+                                    <TextBox x:Name="Param3Box"/>
+                                    <TextBlock Style="{StaticResource FieldHint}" Text="仅方块雨 / cube only，默认 0.5"/>
+                                </StackPanel>
+                                <StackPanel x:Name="Param4Field" Grid.Row="2" Grid.Column="2" Margin="0,0,0,12">
+                                    <TextBlock Style="{StaticResource FieldLabel}" Text="参数4 · 大小 Scale"/>
+                                    <TextBox x:Name="Param4Box"/>
+                                    <TextBlock Style="{StaticResource FieldHint}" Text="仅方块雨 / cube only，默认 0.25"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <CheckBox x:Name="DesignantCheck" Content="是否为 Designant" Margin="0,2,0,14"/>
+                            <Button x:Name="GenerateBtn" Style="{StaticResource PrimaryButton}"
+                                    Content="生成 Generate" Click="Generate_Click"/>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- 页面二：反序列化 / Page 2: voidlize -->
+                    <Grid x:Name="PageParse" Grid.Row="1" Visibility="Collapsed" Margin="16">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0" Style="{StaticResource GroupTitle}"
+                                   Text="谱面文本 / CHART TEXT（以 ; 分隔 / separated by ';'）" Margin="0,0,0,8"/>
+                        <TextBox Grid.Row="1" x:Name="ChartInputBox"
+                                 AcceptsReturn="True" AcceptsTab="True"
+                                 VerticalContentAlignment="Top"
+                                 VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                                 FontFamily="Consolas" FontSize="12" Margin="0,0,0,12"/>
+                        <CheckBox Grid.Row="2" x:Name="ParseDesignantCheck" Content="是否为 Designant" Margin="0,0,0,12"/>
+                        <Button Grid.Row="3" x:Name="ParseBtn" Style="{StaticResource PrimaryButton}"
+                                Content="读取并生成 Parse &amp; Generate" Click="Voidlize_Click"/>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!-- 右侧：共享结果输出 / Right: shared result output -->
+            <Border Grid.Column="1" Background="{StaticResource PanelBrush}"
+                    BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="10">
+                <DockPanel>
+                    <Border DockPanel.Dock="Top" BorderBrush="{StaticResource LineBrush}"
+                            BorderThickness="0,0,0,1" Padding="12,9">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" x:Name="StatusText" Text="等待生成 / waiting"
+                                       FontSize="12" Foreground="{StaticResource MutedBrush}"
+                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <Button Content="复制 Copy" Click="Copy_Click" Margin="8,0,0,0"/>
+                                <Button Content="下载 Download" Click="Download_Click" Margin="8,0,0,0"/>
+                                <Button Content="清空 Clear" Click="Clear_Click" Margin="8,0,0,0"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <TextBox x:Name="OutputBox" IsReadOnly="True" AcceptsReturn="True"
+                             BorderThickness="0" Background="{StaticResource OutputBgBrush}"
+                             Foreground="{StaticResource OutputFgBrush}" CaretBrush="{StaticResource OutputFgBrush}"
+                             FontFamily="Consolas" FontSize="12" Padding="12"
+                             VerticalContentAlignment="Top"
+                             VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

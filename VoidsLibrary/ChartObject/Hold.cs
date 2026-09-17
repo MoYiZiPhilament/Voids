@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using VoidsLibrary.Interface;
 
 namespace VoidsLibrary.ChartObject;
@@ -67,7 +68,7 @@ public class Hold : IHold, IParseable<Hold>
     }
 
     /// <summary>尝试反序列化 / Tries to deserialize；失败时返回 false 而不抛异常 / returns false instead of throwing.</summary>
-    public static bool TryParse(string? text, out Hold? value)
+    public static bool TryParse(string? text, [NotNullWhen(true)] out Hold? value)
     {
         return ChartParsing.TryParse(text, Parse, out value);
     }

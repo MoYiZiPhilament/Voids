@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Reflection;
 using VoidsLibrary.ChartObject;
 using VoidsLibrary.Utils;
 
@@ -20,11 +19,17 @@ public static class Program
     /// <summary>内存暂存的结果条数上限 / Cap of in-memory results.</summary>
     private const int MaxStoredResults = 20;
 
+    /// <summary>网页图标文件（wwwroot 下的相对路径）/ The site icon file (relative to wwwroot).</summary>
+    private const string IconFile = "20947.png";
+
+    /// <summary>虚空化结果的暂存方法名 / Method label of voidlized results in the store.</summary>
+    private const string VoidlizeMethod = "voidlize";
+
     /// <summary>生成结果的内存暂存 / In-memory store of generated results（保留最近若干条 / keeps the most recent）。</summary>
     private static readonly ConcurrentDictionary<Guid, GeneratedChart> Store = new();
 
-    /// <summary>当前版本 / Current version（取自程序集 InformationalVersion，如 1.0.0a）。</summary>
-    private const string Version = "1.0.2a";
+    /// <summary>当前版本 / Current version。</summary>
+    private const string Version = "1.1.0a";
 
     public static void Main(string[] args)
     {
@@ -38,9 +43,12 @@ public static class Program
         // 网页 / The web UI（读取页面并注入版本号 / read the page and inject the version）。
         app.MapGet("/", async () =>
         {
-            var html = await File.ReadAllTextAsync(ResolveIndexHtml(app));
+            var html = await File.ReadAllTextAsync(ResolveWwwrootFile(app, "index.html"));
             return Results.Content(html.Replace("__VERSION__", Version), "text/html; charset=utf-8");
         });
+
+        // 网页图标（页面 <link rel="icon"> 所引用）/ The site icon referenced by the page.
+        app.MapGet($"/{IconFile}", () => TypedResults.PhysicalFile(ResolveWwwrootFile(app, IconFile), "image/png"));
 
         // 生成接口 / Generation API：按类型分发到 ArcUtils 对应方法。
         app.MapPost("/api/generate", (GenerateRequest request) =>
@@ -56,14 +64,17 @@ public static class Program
                 (method, arcs) = request.Type switch
                 {
                     ChartTypes.InternalRain => (ChartTypes.InternalRain,
-                        ArcUtils.RandomArcInternalRain(request.Timing, request.EndTiming, request.Param1, request.Param2, request.IsDesignant)),
+                        ArcUtils.RandomArcInternalRain(request.Timing, request.EndTiming, request.Param1,
+                            request.Param2, request.IsDesignant)),
                     ChartTypes.ExternalRain => (ChartTypes.ExternalRain,
-                        ArcUtils.RandomArcExternalRain(request.Timing, request.EndTiming, request.Param1, request.Param2, request.IsDesignant)),
+                        ArcUtils.RandomArcExternalRain(request.Timing, request.EndTiming, request.Param1,
+                            request.Param2, request.IsDesignant)),
                     ChartTypes.Cube => (ChartTypes.Cube,
                         ArcUtils.RandomArcCube(request.Timing, request.EndTiming, request.Param1, request.Param2,
                             request.Param3 ?? 0.5f, request.Param4 ?? 0.25f, request.IsDesignant)),
                     ChartTypes.LowestRain => (ChartTypes.LowestRain,
-                        ArcUtils.RandomArcLowestRain(request.Timing, request.EndTiming, request.Param1, request.Param2, request.IsDesignant)),
+                        ArcUtils.RandomArcLowestRain(request.Timing, request.EndTiming, request.Param1, request.Param2,
+                            request.IsDesignant)),
                     _ => throw new ArgumentException($"未知类型 / unknown type: '{request.Type}'.", nameof(request))
                 };
             }
@@ -84,6 +95,29 @@ public static class Program
             return Results.Json(new GenerateResponse(chart.Id, chart.Method, chart.Count, chart.Text));
         });
 
+        // 反序列化（虚空化）接口 / Voidlize API：请求体为整段谱面文本（text/plain），Designant 经查询串传入
+        // / the body is the whole chart text (text/plain), isDesignant comes from the query string.
+        app.MapPost("/api/voidlize", async (HttpRequest request, bool isDesignant = false) =>
+        {
+            using var bodyReader = new StreamReader(request.Body);
+            var chartText = await bodyReader.ReadToEndAsync();
+
+            var objects = ChartUtils.ParseChart(chartText);
+            var arcs = ChartUtils.Voidlize(objects, isDesignant);
+            var text = string.Join('\n', arcs.Select(arc => arc.ToString()));
+
+            // 一条语句都没识别出来时给出警告 / a warning when not a single statement was recognized.
+            var warning = objects.Count == 0
+                ? "未识别出任何 Tap/Hold/Arc 语句 / no Tap/Hold/Arc statements recognized"
+                : null;
+
+            var chart = new GeneratedChart(Guid.NewGuid(), VoidlizeMethod, null, arcs.Count, text, DateTimeOffset.Now);
+            Store[chart.Id] = chart;
+            PruneStore();
+
+            return Results.Json(new VoidlizeResponse(chart.Id, chart.Count, chart.Text, warning));
+        });
+
         // 按编号取回暂存结果 / Fetch a stored result by id.
         app.MapGet("/api/results/{id:guid}", (Guid id) =>
         {
@@ -97,13 +131,13 @@ public static class Program
     }
 
     /// <summary>
-    /// 定位 index.html：优先内容根目录（开发），其次程序输出目录（发布）
-    /// / Resolves the page from the content root first, then the output directory.
+    /// 定位 wwwroot 下的文件：优先内容根目录（开发），其次程序输出目录（发布）
+    /// / Resolves a file under wwwroot from the content root first, then the output directory.
     /// </summary>
-    private static string ResolveIndexHtml(WebApplication app)
+    private static string ResolveWwwrootFile(WebApplication app, string fileName)
     {
-        var primary = Path.Combine(app.Environment.ContentRootPath, "wwwroot", "index.html");
-        return File.Exists(primary) ? primary : Path.Combine(AppContext.BaseDirectory, "wwwroot", "index.html");
+        var primary = Path.Combine(app.Environment.ContentRootPath, "wwwroot", fileName);
+        return File.Exists(primary) ? primary : Path.Combine(AppContext.BaseDirectory, "wwwroot", fileName);
     }
 
     /// <summary>超出上限时淘汰最旧结果 / Evicts the oldest results beyond the cap.</summary>
@@ -135,14 +169,29 @@ public static class ChartTypes
 
 /// <summary>生成请求 / Generation request（type 取 <see cref="ChartTypes"/> 常量之一）。</summary>
 public sealed record GenerateRequest(
-    string Type, int Timing, int EndTiming, int Param1, int Param2, float? Param3, float? Param4, bool IsDesignant);
+    string Type,
+    int Timing,
+    int EndTiming,
+    int Param1,
+    int Param2,
+    float? Param3,
+    float? Param4,
+    bool IsDesignant);
 
 /// <summary>生成响应 / Generation response（Text 为全部弧序列化后的完整文本）。</summary>
 public sealed record GenerateResponse(Guid Id, string Method, int Count, string Text);
 
-/// <summary>内存暂存的一条生成结果 / A stored generation result.</summary>
+/// <summary>内存暂存的一条生成结果 / A stored generation result（<see cref="Request"/> 为 null 表示虚空化的结果 / a null Request marks a voidlized result）。</summary>
 public sealed record GeneratedChart(
-    Guid Id, string Method, GenerateRequest Request, int Count, string Text, DateTimeOffset CreatedAt);
+    Guid Id,
+    string Method,
+    GenerateRequest? Request,
+    int Count,
+    string Text,
+    DateTimeOffset CreatedAt);
 
 /// <summary>错误响应 / Error response.</summary>
 public sealed record ErrorResponse(string Error);
+
+/// <summary>虚空化响应 / Voidlize response（<see cref="Warning"/> 非空表示未识别出任何语句 / non-null means nothing was recognized）。</summary>
+public sealed record VoidlizeResponse(Guid Id, int Count, string Text, string? Warning);

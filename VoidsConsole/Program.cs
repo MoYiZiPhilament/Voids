@@ -61,6 +61,16 @@ class Program
 
         // 6. 泛型分发 / Generic dispatch：Parse/TryParse 统一在 IParseable<T> 上后可经泛型调用。
         Console.WriteLine($"IParseable<T> dispatch: {ParseViaInterface<Hold>("hold(3000,4000,5);")}");
+
+        // 7. 批量谱面文本虚空化 / Batch voidlize：ChartUtils 解析整段文本（未识别语句跳过）再统一转弧。
+        var mixed = "(1000,2); hold(1000,2000,3); arc(0,1000,0.00,1.00,s,0.50,0.50,0,none,false); nonsense;";
+        var chartObjects = ChartUtils.ParseChart(mixed);
+        var voidArcs = ChartUtils.Voidlize(chartObjects, isDesignant: false);
+        Console.WriteLine($"ChartUtils: {chartObjects.Count} 条语句被识别 / recognized -> {voidArcs.Count} 条弧 / arcs（4+4+12）");
+        foreach (var arc in voidArcs)
+        {
+            _ = arc.ToString();
+        }
     }
 
     /// <summary>经由 IParseable&lt;T&gt; 泛型分发解析 / Parses through the unified IParseable&lt;T&gt; contract.</summary>

@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
 using VoidsLibrary.Interface;
@@ -12,16 +13,9 @@ public class Arc : IArc, IParseable<Arc>
     /// <summary>弧颜色 / Arc color，序列化为数字 0~3。</summary>
     public enum ArcColor
     {
-        /// <summary>蓝 / Blue，"0"。</summary>
         Blue,
-
-        /// <summary>红 / Red，"1"。</summary>
         Red,
-
-        /// <summary>绿 / Green，"2"。</summary>
         Green,
-
-        /// <summary>灰 / Gray，"3"。</summary>
         Gray
     }
 
@@ -31,28 +25,13 @@ public class Arc : IArc, IParseable<Arc>
     /// </summary>
     public enum ArcEasing
     {
-        /// <summary>线性 / Linear，"s"。</summary>
         S,
-
-        /// <summary>先慢后快 / Sine-in，"si"。</summary>
         Si,
-
-        /// <summary>先快后慢 / Sine-out，"so"。</summary>
         So,
-
-        /// <summary>贝塞尔 / Bezier，"b"。</summary>
         B,
-
-        /// <summary>前后两半段均为 sine-in / Sine-in on both halves，"sisi"。</summary>
         SiSi,
-
-        /// <summary>前半 sine-in 后半 sine-out / Sine-in then sine-out，"siso"。</summary>
         SiSo,
-
-        /// <summary>前半 sine-out 后半 sine-in / Sine-out then sine-in，"sosi"。</summary>
         SoSi,
-
-        /// <summary>前后两半段均为 sine-out / Sine-out on both halves，"soso"。</summary>
         SoSo
     }
 
@@ -62,13 +41,8 @@ public class Arc : IArc, IParseable<Arc>
     /// </summary>
     public enum ArcType
     {
-        /// <summary>虚空弧 / Void arc，序列化为 "true"。</summary>
         Void,
-
-        /// <summary>实心弧 / Solid arc，序列化为 "false"，可经 <see cref="ToVoids"/> 展开为空心轮廓。</summary>
         Solid,
-
-        /// <summary>Designant 弧，序列化为 "designant"。</summary>
         Designant
     }
 
@@ -133,22 +107,22 @@ public class Arc : IArc, IParseable<Arc>
             new Arc(Timing, EndTiming, StartX - offset, EndX - offset, StartY - offset, EndY - offset, Easing, type: type, smoothness: Smoothness),
             new Arc(Timing, EndTiming, StartX + offset, EndX + offset, StartY - offset, EndY - offset, Easing, type: type, smoothness: Smoothness),
             new Arc(Timing, EndTiming, StartX, EndX, StartY + offset, EndY + offset, Easing, type: type, smoothness: Smoothness),
-            new Arc(Timing, EndTiming, StartX, EndX, StartY - 2 * offset, EndY - 2 * offset, Easing, type: type, smoothness: Smoothness)
+            new Arc(Timing, EndTiming, StartX, EndX, StartY - offset * 2, EndY - offset * 2, Easing, type: type, smoothness: Smoothness)
         };
 
         // 首尾两端各补 4 条零时长封口弧 / Instant cap arcs close both ends of the outline.
-        AddCaps(Timing);
-        AddCaps(EndTiming);
+        AddCaps(Timing, StartX, StartY);
+        AddCaps(EndTiming, EndX, EndY);
 
         return result;
 
         // 局部函数替代 new[]{...} 循环，避免临时数组分配 / Local function, no temp array allocation.
-        void AddCaps(int capTiming)
+        void AddCaps(int capTiming, float x, float y)
         {
-            result.Add(new Arc(capTiming, capTiming, StartX - offset, EndX, StartY - offset, EndY + offset, Easing, type: type, smoothness: Smoothness));
-            result.Add(new Arc(capTiming, capTiming, StartX + offset, EndX, StartY - offset, EndY + offset, Easing, type: type, smoothness: Smoothness));
-            result.Add(new Arc(capTiming, capTiming, StartX - offset, EndX, StartY - offset, EndY - 2 * offset, Easing, type: type, smoothness: Smoothness));
-            result.Add(new Arc(capTiming, capTiming, StartX + offset, EndX, StartY - offset, EndY - 2 * offset, Easing, type: type, smoothness: Smoothness));
+            result.Add(new Arc(capTiming, capTiming, x - offset,x, y - offset, y + offset, Easing, type: type, smoothness: Smoothness));
+            result.Add(new Arc(capTiming, capTiming, x + offset,x, y - offset, y + offset, Easing, type: type, smoothness: Smoothness));
+            result.Add(new Arc(capTiming, capTiming, x - offset,x, y - offset, y - offset * 2, Easing, type: type, smoothness: Smoothness));
+            result.Add(new Arc(capTiming, capTiming, x + offset,x, y - offset, y - offset * 2, Easing, type: type, smoothness: Smoothness));
         }
     }
 
@@ -201,7 +175,7 @@ public class Arc : IArc, IParseable<Arc>
     }
 
     /// <summary>尝试反序列化 / Tries to deserialize；失败时返回 false 而不抛异常 / returns false instead of throwing.</summary>
-    public static bool TryParse(string? text, out Arc? value)
+    public static bool TryParse(string? text, [NotNullWhen(true)] out Arc? value)
     {
         return ChartParsing.TryParse(text, Parse, out value);
     }

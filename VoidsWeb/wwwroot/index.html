@@ -1,10 +1,12 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Voids 谱面生成器 / Voids Chart Generator</title>
-<style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/png" href="/20947.png">
+  <title>Voids 谱面生成器 / Voids Chart Generator</title>
+
+  <style>
   :root {
     --bg: #0e1116;
     --panel: #161b24;
@@ -15,6 +17,7 @@
     --accent: #5aa9ff;
     --accent-2: #7c6bff;
     --ok: #7fd88f;
+    --warn: #e8c15a;
     --danger: #ff6b7a;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -28,26 +31,49 @@
   }
   header {
     display: flex; align-items: baseline; gap: 12px;
-    padding: 14px 20px;
-    border-bottom: 1px solid var(--border);
+    padding: 12px 20px 10px;
   }
   header h1 { font-size: 18px; letter-spacing: .5px; }
   header .sub { color: var(--muted); font-size: 12px; }
   header .dot { color: var(--accent); font-weight: 700; }
 
+  /* 顶部标签导航 / Top tab nav */
+  .tabs {
+    display: flex; gap: 4px;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .tab {
+    padding: 8px 18px 10px;
+    background: transparent; border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--muted); font: inherit; font-weight: 600;
+    cursor: pointer;
+    transition: color .15s, border-color .15s;
+  }
+  .tab small { display: block; font-weight: 400; font-size: 11px; opacity: .8; }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
   main { flex: 1; display: flex; gap: 16px; padding: 16px; min-height: 0; }
   .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
 
+  /* 子页面容器（与右侧输出并排）/ Page switcher, side by side with the output */
+  .pages { width: 420px; flex-shrink: 0; display: flex; min-height: 0; }
+  .page { min-height: 0; display: none; }
+  .page.active { display: block; }
+  .page .left { width: 100%; height: 100%; }
+
   /* 左侧表单 / Left form */
   .left {
-    width: 340px; flex-shrink: 0;
     padding: 16px;
     display: flex; flex-direction: column; gap: 12px;
     overflow-y: auto;
   }
   .group-title { font-size: 12px; color: var(--muted); letter-spacing: .5px; }
 
-  .type-cards { display: grid; gap: 8px; }
+  /* 类型卡 2×2 / Type cards in a 2x2 grid */
+  .type-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .type-card {
     display: block; padding: 8px 10px;
     background: var(--panel-2);
@@ -68,6 +94,9 @@
     font-family: ui-monospace, Consolas, "Cascadia Mono", monospace;
   }
 
+  /* 参数两列网格 / Two-column parameter grid */
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 10px; }
+
   .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
   .field label em { color: var(--accent); font-style: normal; margin-left: 2px; }
   .field input[type="number"] {
@@ -79,6 +108,17 @@
   .field input[type="number"]:focus { outline: none; border-color: var(--accent); }
   .field .hint { font-size: 11px; color: var(--muted); margin-top: 3px; }
   .field.optional.disabled { opacity: .4; pointer-events: none; }
+
+  /* 谱面文本输入框（反序列化页）/ Chart text input (voidlize page) */
+  .chart-input {
+    flex: 1; min-height: 180px; resize: none;
+    background: #0b0e13;
+    border: 1px solid var(--border); border-radius: 8px;
+    color: var(--text);
+    font: 12px/1.6 ui-monospace, Consolas, "Cascadia Mono", monospace;
+    padding: 10px;
+  }
+  .chart-input:focus { outline: none; border-color: var(--accent); }
 
   .switch-row { display: flex; justify-content: space-between; align-items: center; }
   .switch-row label { margin: 0; font-size: 13px; color: var(--text); }
@@ -97,17 +137,17 @@
   .switch:checked { background: var(--accent); }
   .switch:checked::after { left: 20px; }
 
-  #generate {
+  .primary {
     margin-top: 4px; padding: 10px;
     border: none; border-radius: 8px;
     background: linear-gradient(135deg, var(--accent), var(--accent-2));
     color: #fff; font-weight: 600; font-size: 14px;
     cursor: pointer;
   }
-  #generate:hover { filter: brightness(1.12); }
-  #generate:disabled { opacity: .6; cursor: wait; }
+  .primary:hover { filter: brightness(1.12); }
+  .primary:disabled { opacity: .6; cursor: wait; }
 
-  /* 右侧输出 / Right output */
+  /* 右侧输出（两页共享）/ Right output (shared by both pages) */
   .right { flex: 1; display: flex; flex-direction: column; min-width: 0; }
   .toolbar {
     display: flex; align-items: center; gap: 8px;
@@ -119,6 +159,7 @@
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .status.ok { color: var(--ok); }
+  .status.warn { color: var(--warn); }
   .status.err { color: var(--danger); }
   .toolbar .spacer { flex: 1; }
   .toolbar button {
@@ -138,7 +179,16 @@
     padding: 12px;
   }
   #output:focus { outline: none; }
-</style>
+
+  /* 窄屏：表单在上、输出在下 / Narrow screens: stack form over output */
+  @media (max-width: 980px) {
+    main { flex-direction: column; overflow-y: auto; }
+    .pages { width: 100%; display: block; }
+    .page .left { height: auto; }
+    .chart-input { min-height: 240px; }
+    .right { flex: none; min-height: 60vh; }
+  }
+  </style>
 </head>
 <body>
 
@@ -147,69 +197,98 @@
   <span class="sub">Voids Chart Generator v__VERSION__ · <span class="dot">localhost:8801</span></span>
 </header>
 
+<!-- 顶部标签导航 / Top tabs：ArcRain 生成 与 反序列化 -->
+<nav class="tabs">
+  <button type="button" class="tab active" data-page="rain">ArcRain 生成<small>rain generator</small></button>
+  <button type="button" class="tab" data-page="parse">反序列化<small>voidlize</small></button>
+</nav>
+
 <main>
-  <!-- 左侧：类型与参数 / Left: type & parameters -->
-  <form id="generator" class="panel left" autocomplete="off">
-    <span class="group-title">类型选择 / TYPE</span>
-    <div class="type-cards">
-      <label class="type-card">
-        <input type="radio" name="type" value="internal-rain" checked>
-        <span class="tc-main">界内黑线雨</span>
-        <span class="tc-sub">RandomArcInternalRain</span>
-      </label>
-      <label class="type-card">
-        <input type="radio" name="type" value="external-rain">
-        <span class="tc-main">界外黑线雨</span>
-        <span class="tc-sub">RandomArcExternalRain</span>
-      </label>
-      <label class="type-card">
-        <input type="radio" name="type" value="cube">
-        <span class="tc-main">界外方块雨</span>
-        <span class="tc-sub">RandomArcCube</span>
-      </label>
-      <label class="type-card">
-        <input type="radio" name="type" value="lowest-rain">
-        <span class="tc-main">轨道黑线雨</span>
-        <span class="tc-sub">RandomArcLowestRain</span>
-      </label>
-    </div>
+  <div class="pages">
+    <!-- 页面一：类型与参数 / Page 1: type & parameters -->
+    <section class="page active" id="page-rain">
+      <form id="generator" class="panel left" autocomplete="off">
+        <span class="group-title">类型选择 / TYPE</span>
+        <div class="type-cards">
+          <label class="type-card">
+            <input type="radio" name="type" value="internal-rain" checked>
+            <span class="tc-main">界内黑线雨</span>
+            <span class="tc-sub">InternalRain</span>
+          </label>
+          <label class="type-card">
+            <input type="radio" name="type" value="external-rain">
+            <span class="tc-main">界外黑线雨</span>
+            <span class="tc-sub">ExternalRain</span>
+          </label>
+          <label class="type-card">
+            <input type="radio" name="type" value="cube">
+            <span class="tc-main">界外方块雨</span>
+            <span class="tc-sub">Cube</span>
+          </label>
+          <label class="type-card">
+            <input type="radio" name="type" value="lowest-rain">
+            <span class="tc-main">轨道黑线雨</span>
+            <span class="tc-sub">LowestRain</span>
+          </label>
+        </div>
 
-    <div class="field">
-      <label for="timing">起始时间 Timing<em>*</em></label>
-      <input type="number" id="timing" required min="0" step="1" placeholder="0">
-    </div>
-    <div class="field">
-      <label for="endTiming">终止时间 EndTiming<em>*</em></label>
-      <input type="number" id="endTiming" required min="0" step="1" placeholder="15000">
-    </div>
-    <div class="field">
-      <label for="param1">参数1 · 步进 Step (ms)<em>*</em></label>
-      <input type="number" id="param1" required min="1" step="1" placeholder="1000">
-    </div>
-    <div class="field">
-      <label for="param2">参数2 · 时长 Duration (ms)<em>*</em></label>
-      <input type="number" id="param2" required min="1" step="1" placeholder="20">
-    </div>
-    <div class="field optional" id="param3Field">
-      <label for="param3">参数3 · 间距 Distance</label>
-      <input type="number" id="param3" step="0.01" placeholder="默认 0.5 / default">
-      <div class="hint">仅界外方块雨使用 / used by cube only</div>
-    </div>
-    <div class="field optional" id="param4Field">
-      <label for="param4">参数4 · 大小 Scale</label>
-      <input type="number" id="param4" step="0.01" placeholder="默认 0.25 / default">
-      <div class="hint">仅界外方块雨使用 / used by cube only</div>
-    </div>
+        <span class="group-title">参数 / PARAMETERS</span>
+        <div class="fields">
+          <div class="field">
+            <label for="timing">起始时间 Timing<em>*</em></label>
+            <input type="number" id="timing" required min="0" step="1" placeholder="0">
+          </div>
+          <div class="field">
+            <label for="endTiming">终止时间 EndTiming<em>*</em></label>
+            <input type="number" id="endTiming" required min="0" step="1" placeholder="15000">
+          </div>
+          <div class="field">
+            <label for="param1">参数1 · 步进 Step (ms)<em>*</em></label>
+            <input type="number" id="param1" required min="1" step="1" placeholder="1000">
+          </div>
+          <div class="field">
+            <label for="param2">参数2 · 时长 Duration (ms)<em>*</em></label>
+            <input type="number" id="param2" required min="1" step="1" placeholder="20">
+          </div>
+          <div class="field optional" id="param3Field">
+            <label for="param3">参数3 · 间距 Distance</label>
+            <input type="number" id="param3" step="0.01" placeholder="默认 0.5">
+            <div class="hint">仅方块雨 / cube only</div>
+          </div>
+          <div class="field optional" id="param4Field">
+            <label for="param4">参数4 · 大小 Scale</label>
+            <input type="number" id="param4" step="0.01" placeholder="默认 0.25">
+            <div class="hint">仅方块雨 / cube only</div>
+          </div>
+        </div>
 
-    <div class="field switch-row">
-      <label for="isDesignant">是否为 Designant</label>
-      <input type="checkbox" id="isDesignant" class="switch">
-    </div>
+        <div class="field switch-row">
+          <label for="isDesignant">是否为 Designant</label>
+          <input type="checkbox" id="isDesignant" class="switch">
+        </div>
 
-    <button type="submit" id="generate">生成 Generate</button>
-  </form>
+        <button type="submit" id="generate" class="primary">生成 Generate</button>
+      </form>
+    </section>
 
-  <!-- 右侧：文本输出 / Right: text output -->
+    <!-- 页面二：反序列化（虚空化）/ Page 2: voidlize -->
+    <section class="page" id="page-parse">
+      <form id="parser" class="panel left" autocomplete="off">
+        <span class="group-title">谱面文本 / CHART TEXT</span>
+        <textarea id="chartInput" class="chart-input" spellcheck="false"
+          placeholder="粘贴以 ; 分隔的 Tap/Hold/Arc 语句，未识别的语句将被跳过&#10;Paste Tap/Hold/Arc statements separated by ';'"></textarea>
+
+        <div class="field switch-row">
+          <label for="parseDesignant">是否为 Designant</label>
+          <input type="checkbox" id="parseDesignant" class="switch">
+        </div>
+
+        <button type="submit" id="parseRun" class="primary">读取并生成 Parse &amp; Generate</button>
+      </form>
+    </section>
+  </div>
+
+  <!-- 右侧：共享的文本输出 / Right: shared text output -->
   <section class="panel right">
     <div class="toolbar">
       <span id="status" class="status">等待生成 / waiting</span>
@@ -227,6 +306,14 @@
   const form = document.getElementById('generator');
   const output = document.getElementById('output');
   const statusEl = document.getElementById('status');
+
+  // 标签导航：切换子页面 / Tabs: switch between sub-pages.
+  document.querySelectorAll('.tab').forEach(tab =>
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t === tab));
+      document.querySelectorAll('.page').forEach(p =>
+        p.classList.toggle('active', p.id === `page-${tab.dataset.page}`));
+    }));
 
   // 参数3/4 只有界外方块雨会用到：其他类型置灰 / Params 3/4 only apply to cube.
   const p3Field = document.getElementById('param3Field');
@@ -282,6 +369,40 @@
       setStatus(`${data.method} · ${data.count} 条弧 · 已暂存 id ${data.id}`, 'ok');
     } catch (error) {
       setStatus(`生成失败 / failed: ${error.message}`, 'err');
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  // 反序列化（虚空化）：整段谱面文本 POST 到后端，识别语句并转弧 / Voidlize: POST whole chart text.
+  const parser = document.getElementById('parser');
+  parser.addEventListener('submit', async event => {
+    event.preventDefault();
+
+    const chartText = document.getElementById('chartInput').value;
+    const designant = document.getElementById('parseDesignant').checked;
+
+    const button = document.getElementById('parseRun');
+    button.disabled = true;
+    setStatus('解析中… parsing…');
+    try {
+      const response = await fetch(`/api/voidlize?isDesignant=${designant}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: chartText,
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || `HTTP ${response.status}`);
+      }
+      output.value = data.text;
+      if (data.warning) {
+        setStatus(`警告 / warning: ${data.warning}`, 'warn');
+      } else {
+        setStatus(`voidlize · ${data.count} 条弧 · 已暂存 id ${data.id}`, 'ok');
+      }
+    } catch (error) {
+      setStatus(`解析失败 / failed: ${error.message}`, 'err');
     } finally {
       button.disabled = false;
     }

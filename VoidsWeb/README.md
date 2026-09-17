@@ -1,8 +1,8 @@
 # VoidsWeb
 
-**版本 / Version：1.0.2a**
+**版本 / Version：1.1.0a**
 
-谱面虚空弧生成器 · Web 版 / Void arc generator, web edition —— 把 VoidsLibrary 的 `ArcUtils` 随机弧效果生成器包装为本地网页工具：左侧填写参数，右侧一键生成并输出完整谱面文本。
+谱面虚空弧生成器 · Web 版 / Void arc generator, web edition —— 把 VoidsLibrary 的 `ArcUtils` 随机弧效果生成器与谱面文本虚空化包装为本地网页工具：顶部标签切换两个子页（**ArcRain 生成**、**反序列化**），右侧统一输出完整谱面文本。
 
 ## 运行要求 / Requirements
 
@@ -45,6 +45,10 @@ http://localhost:8801
 
 点击「生成」后，全部弧会序列化为 Arcaea 谱面语句（`arc(...);`）显示在右侧文本框，可用工具栏复制或下载。结果同时临时保存在服务内存中（最近 20 条），状态栏显示的 `id` 可用于事后取回 / after clicking Generate, every arc is serialized as an Arcaea chart statement into the text box; results are also kept in the in-memory store (last 20) and can be fetched by id.
 
+### 反序列化 / Voidlize
+
+第二个子页：把整段谱面文本（`Tap (timing,lane);`、`hold(...);`、`arc(...);` 混合，任意换行，分号可省略末尾一个）粘贴进左侧文本框，勾选是否为 Designant，点击「读取并生成」。服务端按 `;` 切分语句、逐条识别为 Tap/Hold/Arc（未识别的语句直接跳过），对每个物件调用 `ToVoids` 后把全部弧输出到右侧文本框；一条语句都没有识别时，状态栏给出警告 / the server splits on `;`, classifies each statement as Tap/Hold/Arc (unrecognized fragments are skipped), converts every object via `ToVoids` and prints all arcs; an empty result produces a warning.
+
 ## API
 
 ```bash
@@ -61,6 +65,15 @@ Content-Type: application/json
 }
 
 # 响应 / response: { "id": "...", "method": "...", "count": 16, "text": "arc(...);..." }
+
+# 虚空化 / voidlize（请求体为整段谱面文本，isDesignant 经查询串 / raw chart text body, isDesignant via query string）
+POST /api/voidlize?isDesignant=false
+Content-Type: text/plain
+
+(timing,lane); hold(...); arc(...);
+
+# 响应 / response: { "id": "...", "count": 20, "text": "arc(...);...", "warning": null }
+# warning 非空 = 未识别出任何语句 / non-null warning = nothing was recognized
 
 # 取回暂存结果 / fetch a stored result
 GET /api/results/{id}

@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using VoidsLibrary.Interface;
 
 namespace VoidsLibrary.ChartObject;
@@ -66,7 +67,7 @@ public class Tap : ITap, IParseable<Tap>
     }
 
     /// <summary>尝试反序列化 / Tries to deserialize；失败时返回 false 而不抛异常 / returns false instead of throwing.</summary>
-    public static bool TryParse(string? text, out Tap? value)
+    public static bool TryParse(string? text, [NotNullWhen(true)] out Tap? value)
     {
         return ChartParsing.TryParse(text, Parse, out value);
     }

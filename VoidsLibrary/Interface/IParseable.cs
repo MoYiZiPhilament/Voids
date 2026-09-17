@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace VoidsLibrary.Interface;
 
 /// <summary>
@@ -14,5 +16,5 @@ public interface IParseable<T> where T : IParseable<T>
     public static abstract T Parse(string text);
 
     /// <summary>尝试反序列化 / Tries to deserialize；失败时返回 false 而不抛异常 / returns false instead of throwing.</summary>
-    public static abstract bool TryParse(string? text, out T? value);
+    public static abstract bool TryParse(string? text, [NotNullWhen(true)] out T? value);
 }

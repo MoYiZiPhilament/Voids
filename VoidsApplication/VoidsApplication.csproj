@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>WinExe</OutputType>
+        <TargetFramework>net10.0-windows</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <UseWPF>true</UseWPF>
+        <RootNamespace>VoidsApplication</RootNamespace>
+        <!-- 版本规则同 VoidsWeb：Version/AssemblyVersion/FileVersion 必须纯数字，
+             "a" 后缀只放在 InformationalVersion
+             / Same versioning rule as VoidsWeb: numeric-only Version, the letter suffix
+             lives in InformationalVersion. -->
+        <Version>1.1.0</Version>
+        <InformationalVersion>1.1.0a</InformationalVersion>
+        <AssemblyVersion>1.1.0.0</AssemblyVersion>
+        <FileVersion>1.1.0.0</FileVersion>
+        <PackageIcon>14098.png</PackageIcon>
+        <ApplicationIcon>6fba4-ye7dj-001.ico</ApplicationIcon>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\VoidsLibrary\VoidsLibrary.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <!-- WPF Window.Icon 资源（exe/任务栏图标由 ApplicationIcon 指定）/ Resource for the WPF Window.Icon (exe icon comes from ApplicationIcon). -->
+      <Resource Include="6fba4-ye7dj-001.ico" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <None Update="14098.png">
+        <Pack>True</Pack>
+        <PackagePath></PackagePath>
+      </None>
+    </ItemGroup>
+
+</Project>

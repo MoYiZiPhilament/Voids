@@ -10,10 +10,10 @@
              "a" 后缀放在自由文本的 InformationalVersion 中，运行时读到 1.0.0a
              / Version properties must be valid numeric versions; the "a" suffix
              lives in the free-text InformationalVersion, read at runtime as 1.0.0a. -->
-        <Version>1.0.2</Version>
+        <Version>1.1.0</Version>
         <InformationalVersion>1.0.0a</InformationalVersion>
-        <AssemblyVersion>1.0.2</AssemblyVersion>
-        <FileVersion>1.0.2</FileVersion>
+        <AssemblyVersion>1.1.0</AssemblyVersion>
+        <FileVersion>1.1.0</FileVersion>
         <PackageIcon>20947.png</PackageIcon>
         <Title>VoidsWeb</Title>
         <Company>Crystallization</Company>
@@ -32,6 +32,10 @@
 
     <ItemGroup>
       <None Update="20947.png">
+        <Pack>True</Pack>
+        <PackagePath></PackagePath>
+      </None>
+      <None Include="wwwroot\20947.png">
         <Pack>True</Pack>
         <PackagePath></PackagePath>
       </None>
