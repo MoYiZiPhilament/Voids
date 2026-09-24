@@ -29,7 +29,7 @@ public static class Program
     private static readonly ConcurrentDictionary<Guid, GeneratedChart> Store = new();
 
     /// <summary>当前版本 / Current version。</summary>
-    private const string Version = "1.1.0a";
+    private const string Version = "1.3.0a";
 
     public static void Main(string[] args)
     {
@@ -84,8 +84,8 @@ public static class Program
                 return Results.Json(new ErrorResponse(ex.Message), statusCode: 400);
             }
 
-            // 全部转化为字符串 / Serialize every arc to chart text.
-            var text = string.Join('\n', arcs.Select(arc => arc.ToString()));
+            // 全部转化为字符串（可选包进 TimingGroup）/ Serialize every arc to chart text, optionally wrapped in a timing group.
+            var text = ChartUtils.SerializeArcs(arcs, request.UseTimingGroup);
 
             // 临时存入内存（有界）/ Keep in the bounded in-memory store.
             var chart = new GeneratedChart(Guid.NewGuid(), method, request, arcs.Count, text, DateTimeOffset.Now);
@@ -95,28 +95,30 @@ public static class Program
             return Results.Json(new GenerateResponse(chart.Id, chart.Method, chart.Count, chart.Text));
         });
 
-        // 反序列化（虚空化）接口 / Voidlize API：请求体为整段谱面文本（text/plain），Designant 经查询串传入
-        // / the body is the whole chart text (text/plain), isDesignant comes from the query string.
-        app.MapPost("/api/voidlize", async (HttpRequest request, bool isDesignant = false) =>
-        {
-            using var bodyReader = new StreamReader(request.Body);
-            var chartText = await bodyReader.ReadToEndAsync();
+        // 反序列化（虚空化）接口 / Voidlize API：请求体为整段谱面文本（text/plain），Designant 与 TimingGroup 经查询串传入
+        // / the body is the whole chart text (text/plain); isDesignant and useTimingGroup come from the query string.
+        app.MapPost("/api/voidlize",
+            async (HttpRequest request, bool isDesignant = false, bool useTimingGroup = false) =>
+            {
+                using var bodyReader = new StreamReader(request.Body);
+                var chartText = await bodyReader.ReadToEndAsync();
 
-            var objects = ChartUtils.ParseChart(chartText);
-            var arcs = ChartUtils.Voidlize(objects, isDesignant);
-            var text = string.Join('\n', arcs.Select(arc => arc.ToString()));
+                var objects = ChartUtils.ParseChart(chartText);
+                var arcs = ChartUtils.Voidlize(objects, isDesignant);
+                var text = ChartUtils.SerializeArcs(arcs, useTimingGroup);
 
-            // 一条语句都没识别出来时给出警告 / a warning when not a single statement was recognized.
-            var warning = objects.Count == 0
-                ? "未识别出任何 Tap/Hold/Arc 语句 / no Tap/Hold/Arc statements recognized"
-                : null;
+                // 一条语句都没识别出来时给出警告 / a warning when not a single statement was recognized.
+                var warning = objects.Count == 0
+                    ? "未识别出任何 Tap/Hold/Arc 语句 / no Tap/Hold/Arc statements recognized"
+                    : null;
 
-            var chart = new GeneratedChart(Guid.NewGuid(), VoidlizeMethod, null, arcs.Count, text, DateTimeOffset.Now);
-            Store[chart.Id] = chart;
-            PruneStore();
+                var chart = new GeneratedChart(Guid.NewGuid(), VoidlizeMethod, null, arcs.Count, text,
+                    DateTimeOffset.Now);
+                Store[chart.Id] = chart;
+                PruneStore();
 
-            return Results.Json(new VoidlizeResponse(chart.Id, chart.Count, chart.Text, warning));
-        });
+                return Results.Json(new VoidlizeResponse(chart.Id, chart.Count, chart.Text, warning));
+            });
 
         // 按编号取回暂存结果 / Fetch a stored result by id.
         app.MapGet("/api/results/{id:guid}", (Guid id) =>
@@ -176,7 +178,8 @@ public sealed record GenerateRequest(
     int Param2,
     float? Param3,
     float? Param4,
-    bool IsDesignant);
+    bool IsDesignant,
+    bool UseTimingGroup);
 
 /// <summary>生成响应 / Generation response（Text 为全部弧序列化后的完整文本）。</summary>
 public sealed record GenerateResponse(Guid Id, string Method, int Count, string Text);

@@ -71,6 +71,15 @@ class Program
         {
             _ = arc.ToString();
         }
+
+        // 8. TimingGroup：成员包进 timinggroup(){...}; / members wrapped into a timing group.
+        var group = new TimingGroup([new Tap(1000, 2), new Hold(500, 1500, 3)]);
+        Console.WriteLine();
+        Console.WriteLine(group);
+
+        // 9. 序列化开关 / Serialize switch：useTimingGroup 决定导出文本是否整体包成一组。
+        var wrapped = ChartUtils.SerializeArcs(voidArcs, useTimingGroup: true);
+        Console.WriteLine($"SerializeArcs wrapped: starts={wrapped.StartsWith("timinggroup(){")}, ends={wrapped.EndsWith("};")}, lines={wrapped.Split('\n').Length}（1+20+1）");
     }
 
     /// <summary>经由 IParseable&lt;T&gt; 泛型分发解析 / Parses through the unified IParseable&lt;T&gt; contract.</summary>

@@ -28,7 +28,8 @@ public sealed record GenerateRequest(
     int Param2,
     float? Param3,
     float? Param4,
-    bool IsDesignant);
+    bool IsDesignant,
+    bool UseTimingGroup);
 
 /// <summary>生成响应 / Generation response（Text 为全部弧序列化后的完整文本）。</summary>
 public sealed record GenerateResponse(Guid Id, string Method, int Count, string Text);
@@ -75,18 +76,21 @@ public static class ChartDispatch
         (method, arcs) = request.Type switch
         {
             ChartTypes.InternalRain => (ChartTypes.InternalRain,
-                ArcUtils.RandomArcInternalRain(request.Timing, request.EndTiming, request.Param1, request.Param2, request.IsDesignant)),
+                ArcUtils.RandomArcInternalRain(request.Timing, request.EndTiming, request.Param1, request.Param2,
+                    request.IsDesignant)),
             ChartTypes.ExternalRain => (ChartTypes.ExternalRain,
-                ArcUtils.RandomArcExternalRain(request.Timing, request.EndTiming, request.Param1, request.Param2, request.IsDesignant)),
+                ArcUtils.RandomArcExternalRain(request.Timing, request.EndTiming, request.Param1, request.Param2,
+                    request.IsDesignant)),
             ChartTypes.Cube => (ChartTypes.Cube,
                 ArcUtils.RandomArcCube(request.Timing, request.EndTiming, request.Param1, request.Param2,
                     request.Param3 ?? 0.5f, request.Param4 ?? 0.25f, request.IsDesignant)),
             ChartTypes.LowestRain => (ChartTypes.LowestRain,
-                ArcUtils.RandomArcLowestRain(request.Timing, request.EndTiming, request.Param1, request.Param2, request.IsDesignant)),
+                ArcUtils.RandomArcLowestRain(request.Timing, request.EndTiming, request.Param1, request.Param2,
+                    request.IsDesignant)),
             _ => throw new ArgumentException($"未知类型 / unknown type: '{request.Type}'.", nameof(request)),
         };
 
-        var chart = StoreResult(method, request, arcs);
+        var chart = StoreResult(method, request, ChartUtils.SerializeArcs(arcs, request.UseTimingGroup), arcs.Count);
         return new GenerateResponse(chart.Id, chart.Method, chart.Count, chart.Text);
     }
 
@@ -94,7 +98,7 @@ public static class ChartDispatch
     /// 虚空化接口等价物 / Equivalent of POST /api/voidlize：
     /// 整段谱面文本按 ';' 识别为 Tap/Hold/Arc 后统一 ToVoids。
     /// </summary>
-    public static VoidlizeResponse Voidlize(string chartText, bool isDesignant)
+    public static VoidlizeResponse Voidlize(string chartText, bool isDesignant, bool useTimingGroup = false)
     {
         var objects = ChartUtils.ParseChart(chartText);
         var arcs = ChartUtils.Voidlize(objects, isDesignant);
@@ -104,7 +108,7 @@ public static class ChartDispatch
             ? "未识别出任何 Tap/Hold/Arc 语句 / no Tap/Hold/Arc statements recognized"
             : null;
 
-        var chart = StoreResult(VoidlizeMethod, null, arcs);
+        var chart = StoreResult(VoidlizeMethod, null, ChartUtils.SerializeArcs(arcs, useTimingGroup), arcs.Count);
         return new VoidlizeResponse(chart.Id, chart.Count, chart.Text, warning);
     }
 
@@ -115,11 +119,10 @@ public static class ChartDispatch
         return chart is not null;
     }
 
-    /// <summary>序列化并暂存（超限淘汰最旧）/ Serialize, store, and evict beyond the cap.</summary>
-    private static GeneratedChart StoreResult(string method, GenerateRequest? request, ICollection<IArc> arcs)
+    /// <summary>暂存并淘汰超限 / Store and evict beyond the cap.</summary>
+    private static GeneratedChart StoreResult(string method, GenerateRequest? request, string text, int count)
     {
-        var text = string.Join('\n', arcs.Select(arc => arc.ToString()));
-        var chart = new GeneratedChart(Guid.NewGuid(), method, request, arcs.Count, text, DateTimeOffset.Now);
+        var chart = new GeneratedChart(Guid.NewGuid(), method, request, count, text, DateTimeOffset.Now);
 
         Store.Add(chart);
         while (Store.Count > MaxStoredResults)
