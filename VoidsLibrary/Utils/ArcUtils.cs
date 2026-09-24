@@ -90,8 +90,8 @@ public static class ArcUtils
             foreach (var x in sides)
             {
                 // 两侧各自独立随机高度与起始时间 / Each side rolls its own height and start timing.
-                var y = NextFloat(0f, 1.5f);
-                var startTime = RandomTiming(start, step, i, duration);
+                var y = NextFloat(-0.5f, 2f);
+                var startTime = RandomTiming(start, step, i, step);
                 var midTime = startTime + halfDuration;
                 var endTime = startTime + duration;
 

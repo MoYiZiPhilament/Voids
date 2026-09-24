@@ -266,6 +266,10 @@
           <label for="isDesignant">是否为 Designant</label>
           <input type="checkbox" id="isDesignant" class="switch">
         </div>
+        <div class="field switch-row">
+          <label for="useTimingGroup">启用 TimingGroup</label>
+          <input type="checkbox" id="useTimingGroup" class="switch">
+        </div>
 
         <button type="submit" id="generate" class="primary">生成 Generate</button>
       </form>
@@ -281,6 +285,10 @@
         <div class="field switch-row">
           <label for="parseDesignant">是否为 Designant</label>
           <input type="checkbox" id="parseDesignant" class="switch">
+        </div>
+        <div class="field switch-row">
+          <label for="parseUseTimingGroup">启用 TimingGroup</label>
+          <input type="checkbox" id="parseUseTimingGroup" class="switch">
         </div>
 
         <button type="submit" id="parseRun" class="primary">读取并生成 Parse &amp; Generate</button>
@@ -350,6 +358,7 @@
       param3: isCube() ? floatOrNull('param3') : null,
       param4: isCube() ? floatOrNull('param4') : null,
       isDesignant: document.getElementById('isDesignant').checked,
+      useTimingGroup: document.getElementById('useTimingGroup').checked,
     };
 
     const button = document.getElementById('generate');
@@ -381,12 +390,13 @@
 
     const chartText = document.getElementById('chartInput').value;
     const designant = document.getElementById('parseDesignant').checked;
+    const useGroup = document.getElementById('parseUseTimingGroup').checked;
 
     const button = document.getElementById('parseRun');
     button.disabled = true;
     setStatus('解析中… parsing…');
     try {
-      const response = await fetch(`/api/voidlize?isDesignant=${designant}`, {
+      const response = await fetch(`/api/voidlize?isDesignant=${designant}&useTimingGroup=${useGroup}`, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: chartText,

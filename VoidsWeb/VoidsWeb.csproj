@@ -7,13 +7,15 @@
         <RootNamespace>VoidsWeb</RootNamespace>
         <!-- 版本 / Version：Version/AssemblyVersion/FileVersion 必须是合法的纯数字
              （NuGet restore 会校验 "1.0.0a" 这类字符串并直接失败），
-             "a" 后缀放在自由文本的 InformationalVersion 中，运行时读到 1.0.0a
-             / Version properties must be valid numeric versions; the "a" suffix
-             lives in the free-text InformationalVersion, read at runtime as 1.0.0a. -->
-        <Version>1.1.0</Version>
-        <InformationalVersion>1.0.0a</InformationalVersion>
-        <AssemblyVersion>1.1.0</AssemblyVersion>
-        <FileVersion>1.1.0</FileVersion>
+             "a" 后缀放在自由文本的 InformationalVersion 中；
+             页面显示的版本取自 Program.Version 常量（如 1.2.0a），发版时两处一起改
+             / Version properties must be valid numeric versions; the "a" suffix lives in the
+             free-text InformationalVersion. The version the page shows is the Program.Version
+             const — bump both together when releasing. -->
+        <Version>1.2.0</Version>
+        <InformationalVersion>1.2.0a</InformationalVersion>
+        <AssemblyVersion>1.2.0</AssemblyVersion>
+        <FileVersion>1.2.0</FileVersion>
         <PackageIcon>20947.png</PackageIcon>
         <Title>VoidsWeb</Title>
         <Company>Crystallization</Company>

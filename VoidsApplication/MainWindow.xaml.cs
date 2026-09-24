@@ -14,7 +14,7 @@ namespace VoidsApplication;
 public partial class MainWindow : Window
 {
     /// <summary>当前版本 / Current version（与 VoidsWeb 一致）。</summary>
-    private const string Version = "1.1.0a";
+    private const string Version = "1.2.0a";
 
     public MainWindow()
     {
@@ -83,7 +83,8 @@ public partial class MainWindow : Window
         }
 
         var request = new GenerateRequest(SelectedType(), timing, endTiming, step, duration,
-            CubeParam(Param3Box), CubeParam(Param4Box), DesignantCheck.IsChecked == true);
+            CubeParam(Param3Box), CubeParam(Param4Box), DesignantCheck.IsChecked == true,
+            TimingGroupCheck.IsChecked == true);
 
         try
         {
@@ -101,7 +102,8 @@ public partial class MainWindow : Window
     /// <summary>反序列化（虚空化）：等价于网页版 POST /api/voidlize / Voidlize.</summary>
     private void Voidlize_Click(object sender, RoutedEventArgs e)
     {
-        var response = ChartDispatch.Voidlize(ChartInputBox.Text, ParseDesignantCheck.IsChecked == true);
+        var response = ChartDispatch.Voidlize(ChartInputBox.Text, ParseDesignantCheck.IsChecked == true,
+            ParseTimingGroupCheck.IsChecked == true);
         OutputBox.Text = response.Text;
 
         if (response.Warning is not null)
