@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
+using VoidsLibrary.Utils;
 
 namespace VoidsApplication;
 
@@ -14,7 +15,7 @@ namespace VoidsApplication;
 public partial class MainWindow : Window
 {
     /// <summary>当前版本 / Current version（与 VoidsWeb 一致）。</summary>
-    private const string Version = "1.3.0a";
+    private const string Version = "1.4.0a";
 
     public MainWindow()
     {
@@ -22,6 +23,14 @@ public partial class MainWindow : Window
 
         Title = $"Voids 谱面生成器 / Voids Chart Generator v{Version}";
         VersionText.Text = $"Voids Chart Generator v{Version}";
+
+        // 贝塞尔类型选项与库中 BezierType 枚举一一对应 / Easing options mirror TimingUtils.BezierType.
+        foreach (var name in Enum.GetNames<TimingUtils.BezierType>())
+        {
+            TpEasingBox.Items.Add(name);
+        }
+        TpEasingBox.SelectedItem = nameof(TimingUtils.BezierType.OutBack);
+
         SyncParamFields();
     }
 
@@ -29,14 +38,14 @@ public partial class MainWindow : Window
     private void Tab_Checked(object sender, RoutedEventArgs e)
     {
         // XAML 解析期首个 Checked 早于字段生成 / fires during parse before fields exist.
-        if (PageRain is null || PageParse is null)
+        if (PageRain is null || PageTiming is null || PageParse is null)
         {
             return;
         }
 
-        var rain = TabRain.IsChecked == true;
-        PageRain.Visibility = rain ? Visibility.Visible : Visibility.Collapsed;
-        PageParse.Visibility = rain ? Visibility.Collapsed : Visibility.Visible;
+        PageRain.Visibility = TabRain.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        PageTiming.Visibility = TabTiming.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        PageParse.Visibility = TabParse.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
     }
 
     // 参数3/4 只有界外方块雨会用到：其他类型禁用 / Params 3/4 only apply to cube.
@@ -91,6 +100,33 @@ public partial class MainWindow : Window
             var response = ChartDispatch.Generate(request);
             OutputBox.Text = response.Text;
             SetStatus($"{response.Method} · {response.Count} 条弧 · 已暂存 id {response.Id}", StatusKind.Ok);
+        }
+        catch (ArgumentException ex)
+        {
+            // 与网页版 HTTP 400 对应 / the desktop equivalent of the web's HTTP 400.
+            SetStatus($"生成失败 / invalid: {ex.Message}", StatusKind.Err);
+        }
+    }
+
+    /// <summary>Timing 生成：等价于网页版 POST /api/timing，参数校验失败显示为红色状态 / Bezier timing series.</summary>
+    private void Timing_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryInt(TpTimingBox, out var timing) || !TryInt(TpEndTimingBox, out var endTiming) ||
+            !TryFloat(TpStartBpmBox, out var startBpm) || !TryFloat(TpEndBpmBox, out var endBpm) ||
+            !TryInt(TpSegmentsBox, out var segments) || !TryFloat(TpBeatsBox, out var beats))
+        {
+            SetStatus("必填参数缺失或不是数字 / required fields missing or not numeric", StatusKind.Err);
+            return;
+        }
+
+        var request = new TimingRequest(timing, endTiming, startBpm, endBpm, segments, beats,
+            TpEasingBox.SelectedItem as string ?? nameof(TimingUtils.BezierType.OutBack));
+
+        try
+        {
+            var response = ChartDispatch.GenerateTimings(request);
+            OutputBox.Text = response.Text;
+            SetStatus($"{response.Method} · {response.Count} 条 timing · 已暂存 id {response.Id}", StatusKind.Ok);
         }
         catch (ArgumentException ex)
         {
@@ -158,6 +194,11 @@ public partial class MainWindow : Window
     private static bool TryInt(TextBox box, out int value)
     {
         return int.TryParse(box.Text.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out value);
+    }
+
+    private static bool TryFloat(TextBox box, out float value)
+    {
+        return float.TryParse(box.Text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out value);
     }
 
     private float? CubeParam(TextBox box)

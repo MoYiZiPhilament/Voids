@@ -46,6 +46,13 @@
                                     <TextBlock Text="rain generator" FontSize="11" Opacity="0.8" FontWeight="Normal"/>
                                 </StackPanel>
                             </RadioButton>
+                            <RadioButton x:Name="TabTiming" Style="{StaticResource TabRadio}" GroupName="tabs"
+                                         Checked="Tab_Checked">
+                                <StackPanel>
+                                    <TextBlock Text="Timing 生成"/>
+                                    <TextBlock Text="bezier timing" FontSize="11" Opacity="0.8" FontWeight="Normal"/>
+                                </StackPanel>
+                            </RadioButton>
                             <RadioButton x:Name="TabParse" Style="{StaticResource TabRadio}" GroupName="tabs"
                                          Checked="Tab_Checked">
                                 <StackPanel>
@@ -145,7 +152,64 @@
                         </StackPanel>
                     </ScrollViewer>
 
-                    <!-- 页面二：反序列化 / Page 2: voidlize -->
+                    <!-- 页面二：Timing 生成 / Page 2: bezier timing series -->
+                    <ScrollViewer x:Name="PageTiming" Grid.Row="1" Visibility="Collapsed"
+                                  VerticalScrollBarVisibility="Auto" Padding="16">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource GroupTitle}" Text="参数 / PARAMETERS" Margin="0,0,0,8"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,0,12">
+                                    <TextBlock Style="{StaticResource FieldLabel}" Text="起始时间 Timing *"/>
+                                    <TextBox x:Name="TpTimingBox"/>
+                                </StackPanel>
+                                <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,12">
+                                    <TextBlock Style="{StaticResource FieldLabel}" Text="终止时间 EndTiming *"/>
+                                    <TextBox x:Name="TpEndTimingBox"/>
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,0,12">
+                                    <TextBlock Style="{StaticResource FieldLabel}" Text="起始BPM StartBpm *"/>
+                                    <TextBox x:Name="TpStartBpmBox"/>
+                                </StackPanel>
+                                <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,12">
+                                    <TextBlock Style="{StaticResource FieldLabel}" Text="终止BPM EndBpm *"/>
+                                    <TextBox x:Name="TpEndBpmBox"/>
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,0,12">
+                                    <TextBlock Style="{StaticResource FieldLabel}" Text="分割数量 Segments *"/>
+                                    <TextBox x:Name="TpSegmentsBox"/>
+                                </StackPanel>
+                                <StackPanel Grid.Row="2" Grid.Column="2" Margin="0,0,0,12">
+                                    <TextBlock Style="{StaticResource FieldLabel}" Text="小节数 Beats *"/>
+                                    <TextBox x:Name="TpBeatsBox"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <StackPanel Margin="0,0,0,14">
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="贝塞尔类型 BezierType *"/>
+                                <ComboBox x:Name="TpEasingBox"/>
+                                <TextBlock Style="{StaticResource FieldHint}"
+                                           Text="控制点同 easings.net 的 CSS cubic-bezier / same control points as easings.net"/>
+                            </StackPanel>
+
+                            <Button x:Name="TimingBtn" Style="{StaticResource PrimaryButton}"
+                                    Content="生成 Generate" Click="Timing_Click"/>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- 页面三：反序列化 / Page 3: voidlize -->
                     <Grid x:Name="PageParse" Grid.Row="1" Visibility="Collapsed" Margin="16">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>

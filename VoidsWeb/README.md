@@ -1,8 +1,8 @@
 # VoidsWeb
 
-**版本 / Version：1.3.0a**
+**版本 / Version：1.4.0a**
 
-谱面虚空弧生成器 · Web 版 / Void arc generator, web edition —— 把 VoidsLibrary 的 `ArcUtils` 随机弧效果生成器与谱面文本虚空化包装为本地网页工具：顶部标签切换两个子页（**ArcRain 生成**、**反序列化**），右侧统一输出完整谱面文本。
+谱面虚空弧生成器 · Web 版 / Void arc generator, web edition —— 把 VoidsLibrary 的 `ArcUtils` 随机弧效果生成器、`TimingUtils` 贝塞尔时间轴生成器与谱面文本虚空化包装为本地网页工具：顶部标签切换三个子页（**ArcRain 生成**、**Timing 生成**、**反序列化**），右侧统一输出完整谱面文本。
 
 ## 运行要求 / Requirements
 
@@ -45,11 +45,33 @@ http://localhost:8801
 
 点击「生成」后，全部弧会序列化为 Arcaea 谱面语句（`arc(...);`）显示在右侧文本框，可用工具栏复制或下载。结果同时临时保存在服务内存中（最近 20 条），状态栏显示的 `id` 可用于事后取回 / after clicking Generate, every arc is serialized as an Arcaea chart statement into the text box; results are also kept in the in-memory store (last 20) and can be fetched by id.
 
-两个子页在「是否为 Designant」下方均提供「启用 TimingGroup」开关：开启后导出的全部语句会整体包进一条 `timinggroup(){ ... };` 组语句 / both pages add a "Use TimingGroup" toggle under Designant; when on, the whole export is wrapped into a single `timinggroup(){ ... };` statement.
+两个子页在「是否为 Designant」下方均提供「启用 TimingGroup」开关：开启后导出的全部语句会整体包进一条 `timinggroup(){ ... };` 组语句（Timing 生成页没有该开关）/ the ArcRain and voidlize pages add a "Use TimingGroup" toggle under Designant; when on, the whole export is wrapped into a single `timinggroup(){ ... };` statement.
+
+### Timing 生成 / Bezier timing series
+
+第二个子页：在起止时间内按「分割数量」生成一串 BPM 沿贝塞尔缓动曲线渐变的 `timing(t,bpm,beats);` 语句 / the second page emits a series of `timing(t,bpm,beats);` statements whose BPM follows a cubic-bezier easing curve.
+
+参数含义 / Parameter meaning：
+
+- **起始时间 Timing / 终止时间 EndTiming**（必填 / required）：时间区间，毫秒 / the time range in ms
+- **起始BPM StartBpm / 终止BPM EndBpm**（必填 / required）：BPM 在区间内从前者渐变到后者 / BPM eases from start to end
+- **分割数量 Segments**（必填 / required）：区间被均分的段数，共生成 分割数量+1 条语句（含首尾两端）/ the range is split into this many segments, producing segments+1 statements
+- **小节数 Beats**（必填 / required）：每条语句的每小节拍数，恒定不变 / beats per bar, constant across the series
+- **贝塞尔类型 BezierType**：缓动曲线，控制点同 easings.net 的 CSS cubic-bezier 定义（如 `OutBack` = `cubic-bezier(0.34, 1.56, 0.64, 1)`），默认 `OutBack` / easing curve; control points match easings.net, default `OutBack`
+
+例如起始 20000、终止 30000、起始BPM 20、终止BPM 120、分割数量 4、小节数 3、类型 OutBack，输出 / example output：
+
+```
+timing(20000,20.00,3.00);
+timing(22500,101.63,3.00);
+timing(25000,128.74,3.00);
+timing(27500,125.96,3.00);
+timing(30000,120.00,3.00);
+```
 
 ### 反序列化 / Voidlize
 
-第二个子页：把整段谱面文本（`Tap (timing,lane);`、`hold(...);`、`arc(...);` 混合，任意换行，分号可省略末尾一个）粘贴进左侧文本框，勾选是否为 Designant，点击「读取并生成」。服务端按 `;` 切分语句、逐条识别为 Tap/Hold/Arc（未识别的语句直接跳过），对每个物件调用 `ToVoids` 后把全部弧输出到右侧文本框；一条语句都没有识别时，状态栏给出警告 / the server splits on `;`, classifies each statement as Tap/Hold/Arc (unrecognized fragments are skipped), converts every object via `ToVoids` and prints all arcs; an empty result produces a warning.
+第三个子页：把整段谱面文本（`Tap (timing,lane);`、`hold(...);`、`arc(...);` 混合，任意换行，分号可省略末尾一个）粘贴进左侧文本框，勾选是否为 Designant，点击「读取并生成」。服务端按 `;` 切分语句、逐条识别为 Tap/Hold/Arc（未识别的语句直接跳过），对每个物件调用 `ToVoids` 后把全部弧输出到右侧文本框；一条语句都没有识别时，状态栏给出警告 / the server splits on `;`, classifies each statement as Tap/Hold/Arc (unrecognized fragments are skipped), converts every object via `ToVoids` and prints all arcs; an empty result produces a warning.
 
 ## API
 
@@ -69,6 +91,19 @@ Content-Type: application/json
 
 # 响应 / response: { "id": "...", "method": "...", "count": 16, "text": "arc(...);..." }
 
+# Timing 生成 / bezier timing series（easing 取 BezierType 枚举名，不区分大小写 / case-insensitive enum name）
+POST /api/timing
+Content-Type: application/json
+
+{
+  "timing": 20000, "endTiming": 30000,
+  "startBpm": 20, "endBpm": 120,
+  "segments": 4, "beats": 3,
+  "easing": "OutBack"
+}
+
+# 响应 / response: { "id": "...", "method": "timing-bezier", "count": 5, "text": "timing(20000,20.00,3.00);\n..." }
+
 # 虚空化 / voidlize（请求体为整段谱面文本，isDesignant/useTimingGroup 经查询串 / raw chart text body, flags via query string）
 POST /api/voidlize?isDesignant=false&useTimingGroup=false
 Content-Type: text/plain
@@ -82,7 +117,7 @@ Content-Type: text/plain
 GET /api/results/{id}
 ```
 
-参数非法（步进 ≤ 0、终止时间早于起始时间等）返回 400 与错误消息 / invalid arguments return HTTP 400 with the error message.
+参数非法（步进 ≤ 0、终止时间早于起始时间、分割数量 ≤ 0、未知贝塞尔类型等）返回 400 与错误消息 / invalid arguments return HTTP 400 with the error message.
 
 ## 注意 / Notes
 

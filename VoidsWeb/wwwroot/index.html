@@ -99,13 +99,23 @@
 
   .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
   .field label em { color: var(--accent); font-style: normal; margin-left: 2px; }
-  .field input[type="number"] {
+  .field input[type="number"], .field select {
     width: 100%; padding: 8px 10px;
     background: var(--panel-2);
     border: 1px solid var(--border); border-radius: 6px;
     color: var(--text); font: inherit;
   }
-  .field input[type="number"]:focus { outline: none; border-color: var(--accent); }
+  /* 下拉框与输入框统一外观：去掉原生样式，自绘下拉箭头 / Select matches the inputs: no native chrome, custom arrow */
+  .field select {
+    appearance: none; -webkit-appearance: none;
+    padding-right: 30px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238b96a8' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    cursor: pointer;
+  }
+  .field select option { background: var(--panel-2); color: var(--text); }
+  .field input[type="number"]:focus, .field select:focus { outline: none; border-color: var(--accent); }
   .field .hint { font-size: 11px; color: var(--muted); margin-top: 3px; }
   .field.optional.disabled { opacity: .4; pointer-events: none; }
 
@@ -200,6 +210,7 @@
 <!-- 顶部标签导航 / Top tabs：ArcRain 生成 与 反序列化 -->
 <nav class="tabs">
   <button type="button" class="tab active" data-page="rain">ArcRain 生成<small>rain generator</small></button>
+  <button type="button" class="tab" data-page="timing">Timing 生成<small>bezier timing</small></button>
   <button type="button" class="tab" data-page="parse">反序列化<small>voidlize</small></button>
 </nav>
 
@@ -275,7 +286,48 @@
       </form>
     </section>
 
-    <!-- 页面二：反序列化（虚空化）/ Page 2: voidlize -->
+    <!-- 页面二：Timing 生成 / Page 2: bezier timing series -->
+    <section class="page" id="page-timing">
+      <form id="timingForm" class="panel left" autocomplete="off">
+        <span class="group-title">参数 / PARAMETERS</span>
+        <div class="fields">
+          <div class="field">
+            <label for="tpTiming">起始时间 Timing<em>*</em></label>
+            <input type="number" id="tpTiming" required min="0" step="1" placeholder="20000">
+          </div>
+          <div class="field">
+            <label for="tpEndTiming">终止时间 EndTiming<em>*</em></label>
+            <input type="number" id="tpEndTiming" required min="0" step="1" placeholder="30000">
+          </div>
+          <div class="field">
+            <label for="tpStartBpm">起始BPM StartBpm<em>*</em></label>
+            <input type="number" id="tpStartBpm" required step="0.01" placeholder="20">
+          </div>
+          <div class="field">
+            <label for="tpEndBpm">终止BPM EndBpm<em>*</em></label>
+            <input type="number" id="tpEndBpm" required step="0.01" placeholder="120">
+          </div>
+          <div class="field">
+            <label for="tpSegments">分割数量 Segments<em>*</em></label>
+            <input type="number" id="tpSegments" required min="1" step="1" placeholder="4">
+          </div>
+          <div class="field">
+            <label for="tpBeats">小节数 Beats<em>*</em></label>
+            <input type="number" id="tpBeats" required step="0.01" placeholder="3">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="tpEasing">贝塞尔类型 BezierType<em>*</em></label>
+          <select id="tpEasing"></select>
+          <div class="hint">控制点同 easings.net 的 CSS cubic-bezier / same control points as easings.net</div>
+        </div>
+
+        <button type="submit" id="timingRun" class="primary">生成 Generate</button>
+      </form>
+    </section>
+
+    <!-- 页面三：反序列化（虚空化）/ Page 3: voidlize -->
     <section class="page" id="page-parse">
       <form id="parser" class="panel left" autocomplete="off">
         <span class="group-title">谱面文本 / CHART TEXT</span>
@@ -376,6 +428,58 @@
       }
       output.value = data.text;
       setStatus(`${data.method} · ${data.count} 条弧 · 已暂存 id ${data.id}`, 'ok');
+    } catch (error) {
+      setStatus(`生成失败 / failed: ${error.message}`, 'err');
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  // Timing 生成：贝塞尔类型选项与库中 BezierType 枚举一一对应 / Bezier options mirror TimingUtils.BezierType.
+  const easingNames = [
+    'Linear',
+    'InSine', 'OutSine', 'InOutSine',
+    'InQuad', 'OutQuad', 'InOutQuad',
+    'InCubic', 'OutCubic', 'InOutCubic',
+    'InQuart', 'OutQuart', 'InOutQuart',
+    'InQuint', 'OutQuint', 'InOutQuint',
+    'InExpo', 'OutExpo', 'InOutExpo',
+    'InCirc', 'OutCirc', 'InOutCirc',
+    'InBack', 'OutBack', 'InOutBack',
+  ];
+  const easingSelect = document.getElementById('tpEasing');
+  easingNames.forEach(name => easingSelect.add(new Option(name, name)));
+  easingSelect.value = 'OutBack';
+
+  const timingForm = document.getElementById('timingForm');
+  timingForm.addEventListener('submit', async event => {
+    event.preventDefault();
+
+    const payload = {
+      timing: +document.getElementById('tpTiming').value,
+      endTiming: +document.getElementById('tpEndTiming').value,
+      startBpm: +document.getElementById('tpStartBpm').value,
+      endBpm: +document.getElementById('tpEndBpm').value,
+      segments: +document.getElementById('tpSegments').value,
+      beats: +document.getElementById('tpBeats').value,
+      easing: easingSelect.value,
+    };
+
+    const button = document.getElementById('timingRun');
+    button.disabled = true;
+    setStatus('生成中… generating…');
+    try {
+      const response = await fetch('/api/timing', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || `HTTP ${response.status}`);
+      }
+      output.value = data.text;
+      setStatus(`${data.method} · ${data.count} 条 timing · 已暂存 id ${data.id}`, 'ok');
     } catch (error) {
       setStatus(`生成失败 / failed: ${error.message}`, 'err');
     } finally {

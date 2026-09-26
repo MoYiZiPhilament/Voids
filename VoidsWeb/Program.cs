@@ -25,11 +25,14 @@ public static class Program
     /// <summary>虚空化结果的暂存方法名 / Method label of voidlized results in the store.</summary>
     private const string VoidlizeMethod = "voidlize";
 
+    /// <summary>Timing 生成结果的暂存方法名 / Method label of bezier-timing results in the store.</summary>
+    private const string TimingMethod = "timing-bezier";
+
     /// <summary>生成结果的内存暂存 / In-memory store of generated results（保留最近若干条 / keeps the most recent）。</summary>
     private static readonly ConcurrentDictionary<Guid, GeneratedChart> Store = new();
 
     /// <summary>当前版本 / Current version。</summary>
-    private const string Version = "1.3.0a";
+    private const string Version = "1.4.0a";
 
     public static void Main(string[] args)
     {
@@ -120,6 +123,38 @@ public static class Program
                 return Results.Json(new VoidlizeResponse(chart.Id, chart.Count, chart.Text, warning));
             });
 
+        // Timing 生成接口 / Timing API：起止时间内按分割数量生成 BPM 沿贝塞尔曲线渐变的 timing 语句序列。
+        app.MapPost("/api/timing", (TimingRequest request) =>
+        {
+            if (!Enum.TryParse<TimingUtils.BezierType>(request.Easing, true, out var easing))
+            {
+                return Results.Json(new ErrorResponse($"未知贝塞尔类型 / unknown easing: '{request.Easing}'."),
+                    statusCode: 400);
+            }
+
+            ICollection<TimingPoint> timings;
+            try
+            {
+                timings = TimingUtils.BezierTimings(request.Timing, request.EndTiming, request.StartBpm,
+                    request.EndBpm, request.Segments, request.Beats, easing);
+            }
+            catch (ArgumentException ex)
+            {
+                // 库的参数校验失败（分割数量非正、区间颠倒等）/ Invalid arguments caught by library validation.
+                return Results.Json(new ErrorResponse(ex.Message), statusCode: 400);
+            }
+
+            var text = TimingUtils.SerializeTimings(timings);
+
+            // 临时存入内存（有界）/ Keep in the bounded in-memory store.
+            var chart = new GeneratedChart(Guid.NewGuid(), TimingMethod, null, timings.Count, text,
+                DateTimeOffset.Now);
+            Store[chart.Id] = chart;
+            PruneStore();
+
+            return Results.Json(new GenerateResponse(chart.Id, chart.Method, chart.Count, chart.Text));
+        });
+
         // 按编号取回暂存结果 / Fetch a stored result by id.
         app.MapGet("/api/results/{id:guid}", (Guid id) =>
         {
@@ -180,6 +215,16 @@ public sealed record GenerateRequest(
     float? Param4,
     bool IsDesignant,
     bool UseTimingGroup);
+
+/// <summary>Timing 生成请求 / Timing generation request（Easing 取 <see cref="VoidsLibrary.Utils.TimingUtils.BezierType"/> 的枚举名，不区分大小写）。</summary>
+public sealed record TimingRequest(
+    int Timing,
+    int EndTiming,
+    float StartBpm,
+    float EndBpm,
+    int Segments,
+    float Beats,
+    string Easing);
 
 /// <summary>生成响应 / Generation response（Text 为全部弧序列化后的完整文本）。</summary>
 public sealed record GenerateResponse(Guid Id, string Method, int Count, string Text);
