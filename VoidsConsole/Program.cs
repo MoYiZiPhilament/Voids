@@ -62,6 +62,12 @@ class Program
         // 6. 泛型分发 / Generic dispatch：Parse/TryParse 统一在 IParseable<T> 上后可经泛型调用。
         Console.WriteLine($"IParseable<T> dispatch: {ParseViaInterface<Hold>("hold(3000,4000,5);")}");
 
+        // 6b. 时间轴控制事件 / Timing point：round-trip 一致；负时间戳与 beats=0（bpm≠0）均被拒绝。
+        var timing = new TimingPoint(0, 180f, 4f);
+        Console.WriteLine($"Timing round-trip: {timing} -> {TimingPoint.Parse(timing.ToString())}");
+        Console.WriteLine($"TryParse negative timing: {TimingPoint.TryParse("timing(-1,180.00,4.00);", out _)}");
+        Console.WriteLine($"TryParse beats=0 with bpm≠0: {TimingPoint.TryParse("timing(0,180.00,0.00);", out _)}");
+
         // 7. 批量谱面文本虚空化 / Batch voidlize：ChartUtils 解析整段文本（未识别语句跳过）再统一转弧。
         var mixed = "(1000,2); hold(1000,2000,3); arc(0,1000,0.00,1.00,s,0.50,0.50,0,none,false); nonsense;";
         var chartObjects = ChartUtils.ParseChart(mixed);
