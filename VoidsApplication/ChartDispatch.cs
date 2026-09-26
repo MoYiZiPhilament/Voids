@@ -31,6 +31,16 @@ public sealed record GenerateRequest(
     bool IsDesignant,
     bool UseTimingGroup);
 
+/// <summary>Timing 生成请求 / Timing generation request（Easing 取 <see cref="VoidsLibrary.Utils.TimingUtils.BezierType"/> 的枚举名，不区分大小写）。</summary>
+public sealed record TimingRequest(
+    int Timing,
+    int EndTiming,
+    float StartBpm,
+    float EndBpm,
+    int Segments,
+    float Beats,
+    string Easing);
+
 /// <summary>生成响应 / Generation response（Text 为全部弧序列化后的完整文本）。</summary>
 public sealed record GenerateResponse(Guid Id, string Method, int Count, string Text);
 
@@ -59,6 +69,9 @@ public static class ChartDispatch
 
     /// <summary>虚空化结果的暂存方法名 / Method label of voidlized results.</summary>
     private const string VoidlizeMethod = "voidlize";
+
+    /// <summary>Timing 生成结果的暂存方法名 / Method label of bezier-timing results.</summary>
+    private const string TimingMethod = "timing-bezier";
 
     /// <summary>生成结果的内存暂存 / In-memory store of results.</summary>
     private static readonly List<GeneratedChart> Store = [];
@@ -110,6 +123,25 @@ public static class ChartDispatch
 
         var chart = StoreResult(VoidlizeMethod, null, ChartUtils.SerializeArcs(arcs, useTimingGroup), arcs.Count);
         return new VoidlizeResponse(chart.Id, chart.Count, chart.Text, warning);
+    }
+
+    /// <summary>
+    /// Timing 生成接口等价物 / Equivalent of POST /api/timing：
+    /// 起止时间内按分割数量生成 BPM 沿贝塞尔曲线渐变的 timing 语句序列。
+    /// 参数非法时抛 <see cref="ArgumentException"/>（对应网页版返回 400）/ throws on invalid arguments。
+    /// </summary>
+    public static GenerateResponse GenerateTimings(TimingRequest request)
+    {
+        if (!Enum.TryParse<TimingUtils.BezierType>(request.Easing, true, out var easing))
+        {
+            throw new ArgumentException($"未知贝塞尔类型 / unknown easing: '{request.Easing}'.", nameof(request));
+        }
+
+        var timings = TimingUtils.BezierTimings(request.Timing, request.EndTiming, request.StartBpm,
+            request.EndBpm, request.Segments, request.Beats, easing);
+
+        var chart = StoreResult(TimingMethod, null, TimingUtils.SerializeTimings(timings), timings.Count);
+        return new GenerateResponse(chart.Id, chart.Method, chart.Count, chart.Text);
     }
 
     /// <summary>按编号取回暂存结果 / Equivalent of GET /api/results/{id}.</summary>

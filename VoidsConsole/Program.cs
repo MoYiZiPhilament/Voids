@@ -68,6 +68,10 @@ class Program
         Console.WriteLine($"TryParse negative timing: {TimingPoint.TryParse("timing(-1,180.00,4.00);", out _)}");
         Console.WriteLine($"TryParse beats=0 with bpm≠0: {TimingPoint.TryParse("timing(0,180.00,0.00);", out _)}");
 
+        // 6c. 贝塞尔 Timing 序列 / Bezier timing series：与任务示例一致（OutBack，20→120，4 段，3 拍）。
+        var bezierTimings = TimingUtils.BezierTimings(20000, 30000, 20f, 120f, 4, 3f, TimingUtils.BezierType.OutBack);
+        Console.WriteLine(TimingUtils.SerializeTimings(bezierTimings));
+
         // 7. 批量谱面文本虚空化 / Batch voidlize：ChartUtils 解析整段文本（未识别语句跳过）再统一转弧。
         var mixed = "(1000,2); hold(1000,2000,3); arc(0,1000,0.00,1.00,s,0.50,0.50,0,none,false); nonsense;";
         var chartObjects = ChartUtils.ParseChart(mixed);
