@@ -51,7 +51,7 @@ public static class TimingUtils
     /// <paramref name="segments"/> 非正、<paramref name="endTiming"/> 早于 <paramref name="timing"/>、
     /// <paramref name="timing"/> 为负或 beats 违反 bpm/beats 约束（见 <see cref="TimingPoint"/>）。
     /// </exception>
-    public static ICollection<TimingPoint> BezierTimings(int timing, int endTiming, float startBpm, float endBpm,
+    public static ICollection<ITimingPoint> BezierTimings(int timing, int endTiming, float startBpm, float endBpm,
         int segments, float beats, BezierType type)
     {
         // 与 ArcUtils.CountArcs 同一套校验语义 / Same validation semantics as ArcUtils.CountArcs.
