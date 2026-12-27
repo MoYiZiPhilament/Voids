@@ -9,30 +9,27 @@ namespace VoidsLibrary.Utils;
 /// </summary>
 public static class ArcUtils
 {
+    /// <summary>默认方块间距 / Default cube distance.</summary>
+    public const float DefaultCubeDistance = 0.5f;
+
+    /// <summary>默认方块大小 / Default cube scale.</summary>
+    public const float DefaultCubeScale = 0.25f;
+
     /// <summary>每个方块的弧数（左右两侧各 4 条）/ Arcs per cube (four per side).</summary>
     private const int ArcsPerCube = 8;
 
-    /// <summary>
-    /// 内部雨 / Internal rain：在判定区内（x ∈ [-0.5, 1.5]、y ∈ [0, 1]）生成随机竖直短弧。
-    /// </summary>
+    /// <summary>在判定区内随机选择位置和高度 / Generates rain at random positions and heights in the playfield.</summary>
     public static ICollection<IArc> RandomArcInternalRain(int start, int end, int step, int duration,
         bool isDesignant = false)
     {
-        var count = CountArcs(start, end, step);
-        var type = VoidShapes.VoidType(isDesignant);
+        return PlayfieldRain(start, end, step, duration, isDesignant, fixedY: null);
+    }
 
-        var result = new Arc[count];
-
-        for (var i = 0; i < count; i++)
-        {
-            var x = NextFloat(-0.5f, 1.5f);
-            var y = NextFloat(0f, 1f);
-            var timing = RandomTiming(start, step, i, duration);
-
-            result[i] = new Arc(timing, timing + duration, x, x, y, y, type: type);
-        }
-
-        return result;
+    /// <summary>在判定区内的地面高度生成短弧 / Generates rain at ground level in the playfield.</summary>
+    public static ICollection<IArc> RandomArcLowestRain(int start, int end, int step, int duration,
+        bool isDesignant = false)
+    {
+        return PlayfieldRain(start, end, step, duration, isDesignant, VoidShapes.BaseY);
     }
 
     /// <summary>
@@ -49,18 +46,19 @@ public static class ArcUtils
 
         for (var i = 0; i < count; i++)
         {
-            var leftTiming = RandomTiming(start, step, i, duration);
-            var leftX = NextFloat(-3.5f, -0.5f);
-            var leftY = NextFloat(-3.5f, 2.5f);
-            result[i] = new Arc(leftTiming, leftTiming + duration, leftX, leftX, leftY, leftY, type: type);
-
-            var rightTiming = RandomTiming(start, step, i, duration);
-            var rightX = NextFloat(1.5f, 4.5f);
-            var rightY = NextFloat(-3.5f, 2.5f);
-            result[i + count] = new Arc(rightTiming, rightTiming + duration, rightX, rightX, rightY, rightY, type: type);
+            result[i] = CreateDrop(i, -3.5f, -0.5f);
+            result[i + count] = CreateDrop(i, 1.5f, 4.5f);
         }
 
         return result;
+
+        Arc CreateDrop(int index, float minX, float maxX)
+        {
+            var timing = RandomTiming(start, step, index, duration);
+            var x = NextFloat(minX, maxX);
+            var y = NextFloat(-3.5f, 2.5f);
+            return new Arc(timing, timing + duration, x, x, y, y, type: type);
+        }
     }
 
     /// <summary>
@@ -68,8 +66,8 @@ public static class ArcUtils
     /// 距判定区边缘 <paramref name="distance"/>，大小由 <paramref name="scale"/> 控制，
     /// 整体持续 <paramref name="duration"/> 毫秒。
     /// </summary>
-    public static ICollection<IArc> RandomArcCube(int start, int end, int step, int duration, float distance = 0.5f,
-        float scale = 0.25f, bool isDesignant = false)
+    public static ICollection<IArc> RandomArcCube(int start, int end, int step, int duration,
+        float distance = DefaultCubeDistance, float scale = DefaultCubeScale, bool isDesignant = false)
     {
         var count = CountArcs(start, end, step);
         var type = VoidShapes.VoidType(isDesignant);
@@ -106,9 +104,8 @@ public static class ArcUtils
         return result;
     }
 
-    /// <summary>底部雨 / Lowest rain：在判定区内（x ∈ [-0.5, 1.5]）的地面高度（BaseY）生成随机竖直短弧。</summary>
-    public static ICollection<IArc> RandomArcLowestRain(int start, int end, int step, int duration,
-        bool isDesignant = false)
+    private static ICollection<IArc> PlayfieldRain(int start, int end, int step, int duration, bool isDesignant,
+        float? fixedY)
     {
         var count = CountArcs(start, end, step);
         var type = VoidShapes.VoidType(isDesignant);
@@ -118,9 +115,10 @@ public static class ArcUtils
         for (var i = 0; i < count; i++)
         {
             var x = NextFloat(-0.5f, 1.5f);
+            var y = fixedY ?? NextFloat(0f, 1f);
             var timing = RandomTiming(start, step, i, duration);
 
-            result[i] = new Arc(timing, timing + duration, x, x, VoidShapes.BaseY, VoidShapes.BaseY, type: type);
+            result[i] = new Arc(timing, timing + duration, x, x, y, y, type: type);
         }
 
         return result;

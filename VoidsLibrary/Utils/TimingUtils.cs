@@ -72,9 +72,14 @@ public static class TimingUtils
         return result;
     }
 
-    /// <summary>序列化时间轴事件序列为谱面文本 / Serializes timing events into chart text（每行一条）。</summary>
-    /// <exception cref="ArgumentNullException"><paramref name="timings"/> 为 null。</exception>
+    /// <summary>保留具体类型的序列化入口 / Preserves the original overload for concrete timing points.</summary>
     public static string SerializeTimings(IEnumerable<TimingPoint> timings)
+    {
+        return SerializeTimings((IEnumerable<ITimingPoint>)timings);
+    }
+
+    /// <summary>将时间轴事件逐行写成谱面文本 / Serializes one timing statement per line.</summary>
+    public static string SerializeTimings(IEnumerable<ITimingPoint> timings)
     {
         ArgumentNullException.ThrowIfNull(timings);
 

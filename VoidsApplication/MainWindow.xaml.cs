@@ -3,19 +3,16 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
+using VoidsLibrary.Generation;
 using VoidsLibrary.Utils;
 
 namespace VoidsApplication;
 
-/// <summary>
-/// 主窗口：VoidsWeb 页面的桌面等价物 / Desktop twin of the VoidsWeb page——
-/// 顶部标签切换「ArcRain 生成」与「反序列化」两个子页，右侧共享结果框；
-/// 不经 HTTP，直接进程内调用 <see cref="ChartDispatch"/> / calls the library in-process。
-/// </summary>
+/// <summary>处理三个生成页面的输入和共享输出 / Handles input and shared output for the three generator pages.</summary>
 public partial class MainWindow : Window
 {
     /// <summary>当前版本 / Current version（与 VoidsWeb 一致）。</summary>
-    private const string Version = "1.4.0a";
+    private const string Version = "1.5.0a";
 
     public MainWindow()
     {
@@ -24,12 +21,8 @@ public partial class MainWindow : Window
         Title = $"Voids 谱面生成器 / Voids Chart Generator v{Version}";
         VersionText.Text = $"Voids Chart Generator v{Version}";
 
-        // 贝塞尔类型选项与库中 BezierType 枚举一一对应 / Easing options mirror TimingUtils.BezierType.
-        foreach (var name in Enum.GetNames<TimingUtils.BezierType>())
-        {
-            TpEasingBox.Items.Add(name);
-        }
-        TpEasingBox.SelectedItem = nameof(TimingUtils.BezierType.OutBack);
+        TpEasingBox.ItemsSource = Enum.GetNames<TimingUtils.BezierType>();
+        TpEasingBox.SelectedItem = TimingRequest.DefaultEasing;
 
         SyncParamFields();
     }
@@ -74,14 +67,15 @@ public partial class MainWindow : Window
             return ChartTypes.InternalRain;
         }
 
-        return CardExternal.IsChecked == true
-            ? ChartTypes.ExternalRain
-            : CardCube.IsChecked == true
-                ? ChartTypes.Cube
-                : ChartTypes.LowestRain;
+        if (CardExternal.IsChecked == true)
+        {
+            return ChartTypes.ExternalRain;
+        }
+
+        return IsCube ? ChartTypes.Cube : ChartTypes.LowestRain;
     }
 
-    /// <summary>生成：等价于网页版 POST /api/generate，参数校验失败显示为红色状态 / Generate.</summary>
+    /// <summary>读取 ArcRain 表单并生成弧 / Generates arcs from the ArcRain form.</summary>
     private void Generate_Click(object sender, RoutedEventArgs e)
     {
         if (!TryInt(TimingBox, out var timing) || !TryInt(EndTimingBox, out var endTiming) ||
@@ -95,20 +89,10 @@ public partial class MainWindow : Window
             CubeParam(Param3Box), CubeParam(Param4Box), DesignantCheck.IsChecked == true,
             TimingGroupCheck.IsChecked == true);
 
-        try
-        {
-            var response = ChartDispatch.Generate(request);
-            OutputBox.Text = response.Text;
-            SetStatus($"{response.Method} · {response.Count} 条弧 · 已暂存 id {response.Id}", StatusKind.Ok);
-        }
-        catch (ArgumentException ex)
-        {
-            // 与网页版 HTTP 400 对应 / the desktop equivalent of the web's HTTP 400.
-            SetStatus($"生成失败 / invalid: {ex.Message}", StatusKind.Err);
-        }
+        ShowResult(() => ChartDispatch.Generate(request), "条弧");
     }
 
-    /// <summary>Timing 生成：等价于网页版 POST /api/timing，参数校验失败显示为红色状态 / Bezier timing series.</summary>
+    /// <summary>读取 Timing 表单并生成变速序列 / Generates a timing series from the Timing form.</summary>
     private void Timing_Click(object sender, RoutedEventArgs e)
     {
         if (!TryInt(TpTimingBox, out var timing) || !TryInt(TpEndTimingBox, out var endTiming) ||
@@ -120,35 +104,39 @@ public partial class MainWindow : Window
         }
 
         var request = new TimingRequest(timing, endTiming, startBpm, endBpm, segments, beats,
-            TpEasingBox.SelectedItem as string ?? nameof(TimingUtils.BezierType.OutBack));
+            TpEasingBox.SelectedItem as string ?? TimingRequest.DefaultEasing);
 
+        ShowResult(() => ChartDispatch.GenerateTimings(request), "条 timing");
+    }
+
+    /// <summary>将输入的谱面虚空化 / Converts the input chart to void outlines.</summary>
+    private void Voidlize_Click(object sender, RoutedEventArgs e)
+    {
+        ShowResult(() => ChartDispatch.Voidlize(ChartInputBox.Text, ParseDesignantCheck.IsChecked == true,
+            ParseTimingGroupCheck.IsChecked == true), "条弧");
+    }
+
+    private void ShowResult(Func<GeneratedChart> generate, string unit)
+    {
+        GeneratedChart chart;
         try
         {
-            var response = ChartDispatch.GenerateTimings(request);
-            OutputBox.Text = response.Text;
-            SetStatus($"{response.Method} · {response.Count} 条 timing · 已暂存 id {response.Id}", StatusKind.Ok);
+            chart = generate();
         }
         catch (ArgumentException ex)
         {
-            // 与网页版 HTTP 400 对应 / the desktop equivalent of the web's HTTP 400.
             SetStatus($"生成失败 / invalid: {ex.Message}", StatusKind.Err);
+            return;
         }
-    }
 
-    /// <summary>反序列化（虚空化）：等价于网页版 POST /api/voidlize / Voidlize.</summary>
-    private void Voidlize_Click(object sender, RoutedEventArgs e)
-    {
-        var response = ChartDispatch.Voidlize(ChartInputBox.Text, ParseDesignantCheck.IsChecked == true,
-            ParseTimingGroupCheck.IsChecked == true);
-        OutputBox.Text = response.Text;
-
-        if (response.Warning is not null)
+        OutputBox.Text = chart.Text;
+        if (chart.Warning is not null)
         {
-            SetStatus($"警告 / warning: {response.Warning}", StatusKind.Warn);
+            SetStatus($"警告 / warning: {chart.Warning}", StatusKind.Warn);
         }
         else
         {
-            SetStatus($"voidlize · {response.Count} 条弧 · 已暂存 id {response.Id}", StatusKind.Ok);
+            SetStatus($"{chart.Method} · {chart.Count} {unit} · 已暂存 id {chart.Id}", StatusKind.Ok);
         }
     }
 
@@ -203,12 +191,7 @@ public partial class MainWindow : Window
 
     private float? CubeParam(TextBox box)
     {
-        var raw = box.Text.Trim();
-
-        return IsCube && raw.Length > 0 &&
-               float.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out var value)
-            ? value
-            : null;
+        return IsCube && TryFloat(box, out var value) ? value : null;
     }
 
     private enum StatusKind

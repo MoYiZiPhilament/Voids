@@ -1,20 +1,26 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using VoidsLibrary.Interface;
 
 namespace VoidsLibrary.ChartObject;
 
-/// <summary>
-/// 反序列化共享的文本解析助手 / Shared text-parsing helpers for deserialization。
-/// 统一使用不变文化，字段容忍首尾空白 / Invariant culture throughout; fields tolerate surrounding whitespace。
-/// </summary>
+/// <summary>按固定区域格式解析谱面字段 / Parses chart fields using invariant culture.</summary>
 internal static class ChartParsing
 {
-    /// <summary>
-    /// 剥离前缀与结尾定界符，返回中间内容 / Strips the prefix and suffix delimiters, returns the content between them。
-    /// </summary>
+    /// <summary>解析字段数固定的简单语句 / Parses a simple statement with a fixed number of fields.</summary>
+    public static string[] ParseFields(string text, string prefix, int count, string kind)
+    {
+        var content = Strip(text, prefix, ");", kind);
+        return SplitFields(content, count, count, kind);
+    }
+
+    /// <summary>去掉首尾空白和语句定界符 / Removes outer whitespace and statement delimiters.</summary>
     /// <exception cref="FormatException">前缀或结尾不匹配 / The prefix or suffix does not match.</exception>
     public static string Strip(string text, string prefix, string suffix, string kind)
     {
+        ArgumentNullException.ThrowIfNull(text);
+        text = text.Trim();
+
         if (!text.StartsWith(prefix, StringComparison.Ordinal) || !text.EndsWith(suffix, StringComparison.Ordinal))
         {
             throw new FormatException($"Expected a {kind} statement of the form '{prefix}...{suffix}'.");
@@ -55,15 +61,18 @@ internal static class ChartParsing
             : value;
     }
 
-    /// <summary>
-    /// 把 Parse 包装成 TryParse 风格 / Wraps a parse delegate into a TryParse-style method：
-    /// 任何 <see cref="FormatException"/> 或 <see cref="ArgumentException"/>（含越界）都转为 false。
-    /// </summary>
-    public static bool TryParse<T>(string? text, Func<string, T> parse, [NotNullWhen(true)] out T? value) where T : class
+    /// <summary>将格式或参数错误转换为解析失败 / Treats format and argument errors as a failed parse.</summary>
+    public static bool TryParse<T>(string? text, [NotNullWhen(true)] out T? value) where T : class, IParseable<T>
     {
+        if (text is null)
+        {
+            value = null;
+            return false;
+        }
+
         try
         {
-            value = parse(text!);
+            value = T.Parse(text);
             return true;
         }
         catch (Exception ex) when (ex is FormatException or ArgumentException)

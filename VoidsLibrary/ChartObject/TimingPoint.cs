@@ -34,7 +34,6 @@ public class TimingPoint : ITimingPoint, IParseable<TimingPoint>
         }
     }
 
-
     public float Bpm { get; set; }
     public float Beats { get; set; }
 
@@ -54,10 +53,7 @@ public class TimingPoint : ITimingPoint, IParseable<TimingPoint>
     /// <exception cref="ArgumentException">bpm ≠ 0 时 beats 为 0 / Beats is 0 while Bpm is not。</exception>
     public static TimingPoint Parse(string text)
     {
-        ArgumentNullException.ThrowIfNull(text);
-
-        var fields = ChartParsing.SplitFields(
-            ChartParsing.Strip(text.Trim(), "timing(", ");", "timing"), 3, 3, "timing");
+        var fields = ChartParsing.ParseFields(text, "timing(", 3, "timing");
 
         return new TimingPoint(
             ChartParsing.ParseInt(fields[0], "timing"),
@@ -68,7 +64,7 @@ public class TimingPoint : ITimingPoint, IParseable<TimingPoint>
     /// <summary>尝试反序列化 / Tries to deserialize；失败时返回 false 而不抛异常 / returns false instead of throwing.</summary>
     public static bool TryParse(string? text, [NotNullWhen(true)] out TimingPoint? value)
     {
-        return ChartParsing.TryParse(text, Parse, out value);
+        return ChartParsing.TryParse(text, out value);
     }
 
     /// <summary>序列化为 Arcaea 谱面语句 / Serializes to the Arcaea chart statement <c>timing(t,bpm,beats);</c>。</summary>

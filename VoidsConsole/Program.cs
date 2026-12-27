@@ -1,53 +1,59 @@
 using VoidsLibrary.ChartObject;
+using VoidsLibrary.Generation;
 using VoidsLibrary.Interface;
 using VoidsLibrary.Utils;
 
 namespace VoidsConsole;
 
-/// <summary>VoidsLibrary 的手动冒烟测试 / Manual smoke test for VoidsLibrary。</summary>
-class Program
+/// <summary>核心库示例与生成结果检查 / Library examples and generation smoke checks.</summary>
+internal static class Program
 {
-    static void Main(string[] args)
+    private static void Main()
     {
-        // 1. 随机内部雨生成器 / Random internal rain generator.
-        var temp = ArcUtils.RandomArcInternalRain(0, 15000, 1000, 20);
+        PrintArcs(ArcUtils.RandomArcInternalRain(0, 15000, 1000, 20));
 
-        foreach (var arc in temp)
-        {
-            Console.WriteLine(arc);
-        }
-
-        Console.WriteLine();
-
-        // 2. Tap → 矩形虚空轮廓 / Tap converted to its rectangle void outline.
         var tap = new Tap(1000, 2);
-        foreach (var arc in tap.ToVoids(isDesignant: false))
+        PrintArcs(tap.ToVoids(isDesignant: false));
+
+        var solidArc = new Arc(0, 4000, 0f, 1f, 0.5f, 0.75f, Arc.ArcEasing.Si,
+            type: Arc.ArcType.Solid, arcTaps: [500, 1500]);
+        PrintArcs(solidArc.ToVoids(isDesignant: true));
+
+        CheckCubes();
+        Console.WriteLine();
+        ShowParsing(tap);
+        CheckTimings();
+        CheckVoidlize();
+    }
+
+    private static void PrintArcs(IEnumerable<IArc> arcs)
+    {
+        foreach (var arc in arcs)
         {
             Console.WriteLine(arc);
         }
 
         Console.WriteLine();
+    }
 
-        // 3. 实心弧 → 12 条弧组成的空心轮廓 / Solid arc expanded into its hollow outline.
-        var solidArc = new Arc(0, 4000, 0f, 1f, 0.5f, 0.75f, Arc.ArcEasing.Si, type: Arc.ArcType.Solid, arcTaps: [500, 1500]);
-        foreach (var arc in solidArc.ToVoids(isDesignant: true))
-        {
-            Console.WriteLine(arc);
-        }
+    private static void CheckCubes()
+    {
+        var request = new GenerateRequest(ChartTypes.Cube, 0, 3000, 1000, 40, null, null, false, false);
+        var cubes = ChartGenerator.Generate(request);
+        var arcs = cubes.Text.Split('\n').Select(Arc.Parse).ToArray();
+        Check(cubes.Count == 32 && arcs.Length == 32, "Cube / count");
+        // 半高 0.125 在两位小数的谱面中会舍入 / A half-height of 0.125 is rounded in two-decimal chart text.
+        Check(arcs.All(arc => (arc.StartX is -1f or 2f) &&
+            MathF.Round(MathF.Abs(arc.EndY - arc.StartY), 2) is 0.12f or 0.13f), "Cube / defaults");
 
-        Console.WriteLine();
-
-        // 4. 随机方块生成器 / Random cube generator（仅验证生成与序列化过程不抛异常）。
-        var cubes = ArcUtils.RandomArcCube(0, 3000, 1000, 40);
-        foreach (var arc in cubes)
-        {
-            _ = arc.ToString();
-        }
+        var zero = ChartGenerator.Generate(request with { Param3 = 0, Param4 = 0, IsDesignant = true });
+        Check(zero.Count == 32 && zero.Text.Split('\n').Select(Arc.Parse).All(arc =>
+            arc.Type == Arc.ArcType.Designant && (arc.StartX is -0.5f or 1.5f) && arc.StartY == arc.EndY), "Cube / zero");
         Console.WriteLine($"RandomArcCube: {cubes.Count} arcs generated, all valid.");
+    }
 
-        Console.WriteLine();
-
-        // 5. 反序列化 / Deserialization：Parse/TryParse 与 ToString 互逆（round-trip 一致）。
+    private static void ShowParsing(Tap tap)
+    {
         var holdText = new Hold(1000, 2000, 2).ToString();
         Console.WriteLine($"Hold round-trip: {holdText} -> {Hold.Parse(holdText)}");
         Console.WriteLine($"Tap round-trip: {tap} -> {Tap.Parse(tap.ToString())}");
@@ -55,41 +61,55 @@ class Program
         var arcText = "arc(0,4000,0.00,1.00,si,0.50,0.75,0,none,designant,0.50)[arctap(500),arctap(1500)];";
         Console.WriteLine($"Arc round-trip: {arcText} -> {Arc.Parse(arcText)}");
 
-        // 非法输入 / Invalid input：TryParse 返回 false 而不抛异常 / returns false instead of throwing.
         Console.WriteLine($"TryParse invalid lane: {Tap.TryParse("(1000, 9);", out _)}");
         Console.WriteLine($"TryParse bad format: {Arc.TryParse("arc(0,4000)", out _)}");
 
-        // 6. 泛型分发 / Generic dispatch：Parse/TryParse 统一在 IParseable<T> 上后可经泛型调用。
         Console.WriteLine($"IParseable<T> dispatch: {ParseViaInterface<Hold>("hold(3000,4000,5);")}");
 
-        // 6b. 时间轴控制事件 / Timing point：round-trip 一致；负时间戳与 beats=0（bpm≠0）均被拒绝。
         var timing = new TimingPoint(0, 180f, 4f);
         Console.WriteLine($"Timing round-trip: {timing} -> {TimingPoint.Parse(timing.ToString())}");
         Console.WriteLine($"TryParse negative timing: {TimingPoint.TryParse("timing(-1,180.00,4.00);", out _)}");
         Console.WriteLine($"TryParse beats=0 with bpm≠0: {TimingPoint.TryParse("timing(0,180.00,0.00);", out _)}");
+    }
 
-        // 6c. 贝塞尔 Timing 序列 / Bezier timing series：与任务示例一致（OutBack，20→120，4 段，3 拍）。
-        var bezierTimings = TimingUtils.BezierTimings(20000, 30000, 20f, 120f, 4, 3f, TimingUtils.BezierType.OutBack);
-        Console.WriteLine(TimingUtils.SerializeTimings(bezierTimings));
+    private static void CheckTimings()
+    {
+        var request = new TimingRequest(20000, 30000, 20f, 120f, 4, 3f, TimingRequest.DefaultEasing);
+        var timings = ChartGenerator.GenerateTimings(request);
+        var lines = timings.Text.Split('\n');
+        Check(timings.Count == 5 && lines.Length == 5 && lines[2] == "timing(25000,128.74,3.00);", "Timing / OutBack");
+        Console.WriteLine(timings.Text);
+    }
 
-        // 7. 批量谱面文本虚空化 / Batch voidlize：ChartUtils 解析整段文本（未识别语句跳过）再统一转弧。
+    private static void CheckVoidlize()
+    {
         var mixed = "(1000,2); hold(1000,2000,3); arc(0,1000,0.00,1.00,s,0.50,0.50,0,none,false); nonsense;";
         var chartObjects = ChartUtils.ParseChart(mixed);
         var voidArcs = ChartUtils.Voidlize(chartObjects, isDesignant: false);
+        Check(chartObjects.Count == 3 && voidArcs.Count == 20, "Tap + Hold + Arc");
         Console.WriteLine($"ChartUtils: {chartObjects.Count} 条语句被识别 / recognized -> {voidArcs.Count} 条弧 / arcs（4+4+12）");
-        foreach (var arc in voidArcs)
-        {
-            _ = arc.ToString();
-        }
 
-        // 8. TimingGroup：成员包进 timinggroup(){...}; / members wrapped into a timing group.
         var group = new TimingGroup([new Tap(1000, 2), new Hold(500, 1500, 3)]);
         Console.WriteLine();
         Console.WriteLine(group);
 
-        // 9. 序列化开关 / Serialize switch：useTimingGroup 决定导出文本是否整体包成一组。
         var wrapped = ChartUtils.SerializeArcs(voidArcs, useTimingGroup: true);
-        Console.WriteLine($"SerializeArcs wrapped: starts={wrapped.StartsWith("timinggroup(){")}, ends={wrapped.EndsWith("};")}, lines={wrapped.Split('\n').Length}（1+20+1）");
+        var lines = wrapped.Split('\n');
+        var starts = lines[0] == "timinggroup(){";
+        var ends = lines[^1] == "};";
+        var result = ChartGenerator.Voidlize(mixed, isDesignant: false, useTimingGroup: true);
+        Check(starts && ends && lines.Length == 22 && result.Text == wrapped &&
+              result.Count == voidArcs.Count && result.Warning is null, "Voidlize / TimingGroup");
+        Check(ChartGenerator.Voidlize("nonsense;").Warning is not null, "Voidlize / warning");
+        Console.WriteLine($"SerializeArcs wrapped: starts={starts}, ends={ends}, lines={lines.Length}（1+20+1）");
+    }
+
+    private static void Check(bool passed, string name)
+    {
+        if (!passed)
+        {
+            throw new InvalidOperationException($"生成检查失败 / generation check failed: {name}");
+        }
     }
 
     /// <summary>经由 IParseable&lt;T&gt; 泛型分发解析 / Parses through the unified IParseable&lt;T&gt; contract.</summary>

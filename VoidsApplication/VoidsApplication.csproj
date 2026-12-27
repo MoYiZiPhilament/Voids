@@ -7,14 +7,12 @@
         <Nullable>enable</Nullable>
         <UseWPF>true</UseWPF>
         <RootNamespace>VoidsApplication</RootNamespace>
-        <!-- 版本规则同 VoidsWeb：Version/AssemblyVersion/FileVersion 必须纯数字，
-             "a" 后缀只放在 InformationalVersion
-             / Same versioning rule as VoidsWeb: numeric-only Version, the letter suffix
-             lives in InformationalVersion. -->
-        <Version>1.4.0</Version>
-        <InformationalVersion>1.2.0a</InformationalVersion>
-        <AssemblyVersion>1.4.0.0</AssemblyVersion>
-        <FileVersion>1.4.0.0</FileVersion>
+        <!-- 带后缀的版本与 MainWindow.Version 保持一致 / Match the display version in MainWindow. -->
+        <Version>1.5.0</Version>
+        <AssemblyVersion>1.5.0.0</AssemblyVersion>
+        <FileVersion>1.5.0.0</FileVersion>
+        <InformationalVersion>1.5.0a</InformationalVersion>
+        <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
         <PackageIcon>14098.png</PackageIcon>
         <ApplicationIcon>6fba4-ye7dj-001.ico</ApplicationIcon>
     </PropertyGroup>

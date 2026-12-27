@@ -157,7 +157,7 @@
   .primary:hover { filter: brightness(1.12); }
   .primary:disabled { opacity: .6; cursor: wait; }
 
-  /* 右侧输出（两页共享）/ Right output (shared by both pages) */
+  /* 右侧共享输出 / Shared output */
   .right { flex: 1; display: flex; flex-direction: column; min-width: 0; }
   .toolbar {
     display: flex; align-items: center; gap: 8px;
@@ -207,7 +207,7 @@
   <span class="sub">Voids Chart Generator v__VERSION__ · <span class="dot">localhost:8801</span></span>
 </header>
 
-<!-- 顶部标签导航 / Top tabs：ArcRain 生成 与 反序列化 -->
+<!-- 顶部标签导航 / Top tabs -->
 <nav class="tabs">
   <button type="button" class="tab active" data-page="rain">ArcRain 生成<small>rain generator</small></button>
   <button type="button" class="tab" data-page="timing">Timing 生成<small>bezier timing</small></button>
@@ -263,12 +263,12 @@
           </div>
           <div class="field optional" id="param3Field">
             <label for="param3">参数3 · 间距 Distance</label>
-            <input type="number" id="param3" step="0.01" placeholder="默认 0.5">
+            <input type="number" id="param3" step="0.01" placeholder="默认 __CUBE_DISTANCE__">
             <div class="hint">仅方块雨 / cube only</div>
           </div>
           <div class="field optional" id="param4Field">
             <label for="param4">参数4 · 大小 Scale</label>
-            <input type="number" id="param4" step="0.01" placeholder="默认 0.25">
+            <input type="number" id="param4" step="0.01" placeholder="默认 __CUBE_SCALE__">
             <div class="hint">仅方块雨 / cube only</div>
           </div>
         </div>
@@ -319,7 +319,7 @@
 
         <div class="field">
           <label for="tpEasing">贝塞尔类型 BezierType<em>*</em></label>
-          <select id="tpEasing"></select>
+          <select id="tpEasing">__EASING_OPTIONS__</select>
           <div class="hint">控制点同 easings.net 的 CSS cubic-bezier / same control points as easings.net</div>
         </div>
 
@@ -397,8 +397,30 @@
     return raw === '' ? null : parseFloat(raw);
   }
 
-  // 生成：调用后端，把结果整体写入右侧文本框 / Generate: POST and fill the output box.
-  form.addEventListener('submit', async event => {
+  // ArcRain 和 Timing 共用 JSON 提交和状态显示 / Shared JSON submission and status for ArcRain and Timing.
+  async function generate(url, payload, button, unit) {
+    button.disabled = true;
+    setStatus('生成中… generating…');
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || `HTTP ${response.status}`);
+      }
+      output.value = data.text;
+      setStatus(`${data.method} · ${data.count} ${unit} · 已暂存 id ${data.id}`, 'ok');
+    } catch (error) {
+      setStatus(`生成失败 / failed: ${error.message}`, 'err');
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  form.addEventListener('submit', event => {
     event.preventDefault();
 
     const payload = {
@@ -412,47 +434,11 @@
       isDesignant: document.getElementById('isDesignant').checked,
       useTimingGroup: document.getElementById('useTimingGroup').checked,
     };
-
-    const button = document.getElementById('generate');
-    button.disabled = true;
-    setStatus('生成中… generating…');
-    try {
-      const response = await fetch('/api/generate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.error || `HTTP ${response.status}`);
-      }
-      output.value = data.text;
-      setStatus(`${data.method} · ${data.count} 条弧 · 已暂存 id ${data.id}`, 'ok');
-    } catch (error) {
-      setStatus(`生成失败 / failed: ${error.message}`, 'err');
-    } finally {
-      button.disabled = false;
-    }
+    generate('/api/generate', payload, document.getElementById('generate'), '条弧');
   });
 
-  // Timing 生成：贝塞尔类型选项与库中 BezierType 枚举一一对应 / Bezier options mirror TimingUtils.BezierType.
-  const easingNames = [
-    'Linear',
-    'InSine', 'OutSine', 'InOutSine',
-    'InQuad', 'OutQuad', 'InOutQuad',
-    'InCubic', 'OutCubic', 'InOutCubic',
-    'InQuart', 'OutQuart', 'InOutQuart',
-    'InQuint', 'OutQuint', 'InOutQuint',
-    'InExpo', 'OutExpo', 'InOutExpo',
-    'InCirc', 'OutCirc', 'InOutCirc',
-    'InBack', 'OutBack', 'InOutBack',
-  ];
-  const easingSelect = document.getElementById('tpEasing');
-  easingNames.forEach(name => easingSelect.add(new Option(name, name)));
-  easingSelect.value = 'OutBack';
-
   const timingForm = document.getElementById('timingForm');
-  timingForm.addEventListener('submit', async event => {
+  timingForm.addEventListener('submit', event => {
     event.preventDefault();
 
     const payload = {
@@ -462,29 +448,9 @@
       endBpm: +document.getElementById('tpEndBpm').value,
       segments: +document.getElementById('tpSegments').value,
       beats: +document.getElementById('tpBeats').value,
-      easing: easingSelect.value,
+      easing: document.getElementById('tpEasing').value,
     };
-
-    const button = document.getElementById('timingRun');
-    button.disabled = true;
-    setStatus('生成中… generating…');
-    try {
-      const response = await fetch('/api/timing', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.error || `HTTP ${response.status}`);
-      }
-      output.value = data.text;
-      setStatus(`${data.method} · ${data.count} 条 timing · 已暂存 id ${data.id}`, 'ok');
-    } catch (error) {
-      setStatus(`生成失败 / failed: ${error.message}`, 'err');
-    } finally {
-      button.disabled = false;
-    }
+    generate('/api/timing', payload, document.getElementById('timingRun'), '条 timing');
   });
 
   // 反序列化（虚空化）：整段谱面文本 POST 到后端，识别语句并转弧 / Voidlize: POST whole chart text.

@@ -20,16 +20,7 @@ public class Tap : ITap, IParseable<Tap>
     public int Lane
     {
         get;
-        set
-        {
-            // 轨道越界直接抛异常，保证 Lane 始终有效 / Throws on out-of-range lanes.
-            if (!ChartValidation.IsValidLane(value))
-            {
-                throw new ArgumentOutOfRangeException(nameof(Lane), value, "Lane must be between 0 and 5.");
-            }
-
-            field = value;
-        }
+        set => field = ChartValidation.ValidateLane(value);
     }
 
     /// <summary>
@@ -56,10 +47,7 @@ public class Tap : ITap, IParseable<Tap>
     /// <exception cref="ArgumentOutOfRangeException">轨道越界 / The lane is out of range.</exception>
     public static Tap Parse(string text)
     {
-        ArgumentNullException.ThrowIfNull(text);
-
-        var fields = ChartParsing.SplitFields(
-            ChartParsing.Strip(text.Trim(), "(", ");", "tap"), 2, 2, "tap");
+        var fields = ChartParsing.ParseFields(text, "(", 2, "tap");
 
         return new Tap(
             ChartParsing.ParseInt(fields[0], "timing"),
@@ -69,7 +57,7 @@ public class Tap : ITap, IParseable<Tap>
     /// <summary>尝试反序列化 / Tries to deserialize；失败时返回 false 而不抛异常 / returns false instead of throwing.</summary>
     public static bool TryParse(string? text, [NotNullWhen(true)] out Tap? value)
     {
-        return ChartParsing.TryParse(text, Parse, out value);
+        return ChartParsing.TryParse(text, out value);
     }
 
     /// <summary>序列化为 Arcaea 谱面语句 / Serializes to the Arcaea chart statement.</summary>

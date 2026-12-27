@@ -1,6 +1,7 @@
 <Window x:Class="VoidsApplication.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:utils="clr-namespace:VoidsLibrary.Utils;assembly=VoidsLibrary"
         Title="Voids 谱面生成器 / Voids Chart Generator"
         Icon="6fba4-ye7dj-001.ico"
         Width="1120" Height="720" MinWidth="880" MinHeight="560"
@@ -136,12 +137,14 @@
                                 <StackPanel x:Name="Param3Field" Grid.Row="2" Grid.Column="0" Margin="0,0,0,12">
                                     <TextBlock Style="{StaticResource FieldLabel}" Text="参数3 · 间距 Distance"/>
                                     <TextBox x:Name="Param3Box"/>
-                                    <TextBlock Style="{StaticResource FieldHint}" Text="仅方块雨 / cube only，默认 0.5"/>
+                                    <TextBlock Style="{StaticResource FieldHint}"
+                                               Text="{Binding Source={x:Static utils:ArcUtils.DefaultCubeDistance}, StringFormat='仅方块雨 / cube only，默认 {0}'}"/>
                                 </StackPanel>
                                 <StackPanel x:Name="Param4Field" Grid.Row="2" Grid.Column="2" Margin="0,0,0,12">
                                     <TextBlock Style="{StaticResource FieldLabel}" Text="参数4 · 大小 Scale"/>
                                     <TextBox x:Name="Param4Box"/>
-                                    <TextBlock Style="{StaticResource FieldHint}" Text="仅方块雨 / cube only，默认 0.25"/>
+                                    <TextBlock Style="{StaticResource FieldHint}"
+                                               Text="{Binding Source={x:Static utils:ArcUtils.DefaultCubeScale}, StringFormat='仅方块雨 / cube only，默认 {0}'}"/>
                                 </StackPanel>
                             </Grid>
 

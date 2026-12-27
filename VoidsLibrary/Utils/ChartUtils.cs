@@ -9,12 +9,7 @@ namespace VoidsLibrary.Utils;
 /// </summary>
 public static class ChartUtils
 {
-    /// <summary>
-    /// 解析谱面文本 / Parses chart text into chart objects：
-    /// 以 ';' 切分语句，逐条尝试识别为 Tap、Hold 或 Arc，未识别的语句直接跳过
-    /// / splits on ';' into statements, tries each as Tap/Hold/Arc in turn, silently skips unrecognized ones。
-    /// 语句片段可省略结尾的分号（切分时已补回）/ the trailing semicolon may be omitted in the input。
-    /// </summary>
+    /// <summary>按分号切分并识别 Tap、Hold、Arc，忽略其余片段 / Parses semicolon-separated notes and skips unknown fragments.</summary>
     /// <exception cref="ArgumentNullException"><paramref name="text"/> 为 null。</exception>
     public static ICollection<IVoidable> ParseChart(string text)
     {
@@ -22,22 +17,21 @@ public static class ChartUtils
 
         var result = new List<IVoidable>();
 
-        foreach (var part in text.Split(';'))
+        foreach (var part in text.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
-            // 分号只是切分符，Parse 要求语句以其结尾 / ';' is only the delimiter; Parse methods expect it back.
-            var statement = part.Trim() + ';';
+            // 补回分号并只调用匹配的解析器 / Restore the terminator and call only the matching parser.
+            var statement = part + ';';
+            IVoidable? note = part[0] switch
+            {
+                '(' when Tap.TryParse(statement, out var tap) => tap,
+                'h' when Hold.TryParse(statement, out var hold) => hold,
+                'a' when Arc.TryParse(statement, out var arc) => arc,
+                _ => null
+            };
 
-            if (Tap.TryParse(statement, out var tap))
+            if (note is not null)
             {
-                result.Add(tap);
-            }
-            else if (Hold.TryParse(statement, out var hold))
-            {
-                result.Add(hold);
-            }
-            else if (Arc.TryParse(statement, out var arc))
-            {
-                result.Add(arc);
+                result.Add(note);
             }
         }
 

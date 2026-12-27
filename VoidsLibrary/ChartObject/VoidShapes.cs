@@ -43,4 +43,41 @@ internal static class VoidShapes
             new Arc(endTiming, endTiming, x - HalfWidth, x + HalfWidth, BaseY, BaseY, type: type)
         ];
     }
+
+    /// <summary>构建实心弧的四条纵边和两端封口 / Builds four longitudinal edges and two end caps for a solid arc.</summary>
+    public static List<IArc> ArcOutline(IArc source, Arc.ArcType type)
+    {
+        const float offset = 0.1f;
+        var outline = new List<IArc>(12)
+        {
+            Side(source.StartX - offset, source.EndX - offset, -offset),
+            Side(source.StartX + offset, source.EndX + offset, -offset),
+            Side(source.StartX, source.EndX, offset),
+            Side(source.StartX, source.EndX, -2 * offset)
+        };
+
+        AddCap(source.Timing, source.StartX, source.StartY);
+        AddCap(source.EndTiming, source.EndX, source.EndY);
+        return outline;
+
+        Arc Side(float startX, float endX, float dy)
+        {
+            return new Arc(source.Timing, source.EndTiming, startX, endX, source.StartY + dy, source.EndY + dy,
+                source.Easing, type: type, smoothness: source.Smoothness);
+        }
+
+        void AddCap(int timing, float x, float y)
+        {
+            outline.Add(Edge(x - offset, y + offset));
+            outline.Add(Edge(x + offset, y + offset));
+            outline.Add(Edge(x - offset, y - 2 * offset));
+            outline.Add(Edge(x + offset, y - 2 * offset));
+
+            Arc Edge(float startX, float endY)
+            {
+                return new Arc(timing, timing, startX, x, y - offset, endY, source.Easing,
+                    type: type, smoothness: source.Smoothness);
+            }
+        }
+    }
 }

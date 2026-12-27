@@ -1,6 +1,6 @@
 # VoidsWeb
 
-**版本 / Version：1.4.0a**
+**版本 / Version：1.5.0a**
 
 谱面虚空弧生成器 · Web 版 / Void arc generator, web edition —— 把 VoidsLibrary 的 `ArcUtils` 随机弧效果生成器、`TimingUtils` 贝塞尔时间轴生成器与谱面文本虚空化包装为本地网页工具：顶部标签切换三个子页（**ArcRain 生成**、**Timing 生成**、**反序列化**），右侧统一输出完整谱面文本。
 

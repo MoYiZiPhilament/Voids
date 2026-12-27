@@ -86,44 +86,12 @@ public class Arc : IArc, IParseable<Arc>
 
     public List<int> ArcTaps { get; set; }
 
-    /// <summary>
-    /// 转换为虚空表示 / Converts to its void representation。
-    /// 非 Solid 弧原样返回自身副本；Solid 弧展开为由 12 条弧构成的空心轮廓
-    /// （4 条纵向边 + 首尾两端各 4 条零时长封口弧）。
-    /// </summary>
+    /// <summary>实心弧生成轮廓，其他弧保留原类型并深拷贝 / Outlines solid arcs and clones all other arcs.</summary>
     public ICollection<IArc> ToVoids(bool isDesignant)
     {
-        if (Type != ArcType.Solid)
-        {
-            return [Clone()];
-        }
-
-        const float offset = 0.1f;
-        var type = VoidShapes.VoidType(isDesignant);
-
-        var result = new List<IArc>(12)
-        {
-            // 纵向轮廓弧：在原弧四周偏移出空心外壳 / Longitudinal outline arcs offset around the original.
-            new Arc(Timing, EndTiming, StartX - offset, EndX - offset, StartY - offset, EndY - offset, Easing, type: type, smoothness: Smoothness),
-            new Arc(Timing, EndTiming, StartX + offset, EndX + offset, StartY - offset, EndY - offset, Easing, type: type, smoothness: Smoothness),
-            new Arc(Timing, EndTiming, StartX, EndX, StartY + offset, EndY + offset, Easing, type: type, smoothness: Smoothness),
-            new Arc(Timing, EndTiming, StartX, EndX, StartY - offset * 2, EndY - offset * 2, Easing, type: type, smoothness: Smoothness)
-        };
-
-        // 首尾两端各补 4 条零时长封口弧 / Instant cap arcs close both ends of the outline.
-        AddCaps(Timing, StartX, StartY);
-        AddCaps(EndTiming, EndX, EndY);
-
-        return result;
-
-        // 局部函数替代 new[]{...} 循环，避免临时数组分配 / Local function, no temp array allocation.
-        void AddCaps(int capTiming, float x, float y)
-        {
-            result.Add(new Arc(capTiming, capTiming, x - offset,x, y - offset, y + offset, Easing, type: type, smoothness: Smoothness));
-            result.Add(new Arc(capTiming, capTiming, x + offset,x, y - offset, y + offset, Easing, type: type, smoothness: Smoothness));
-            result.Add(new Arc(capTiming, capTiming, x - offset,x, y - offset, y - offset * 2, Easing, type: type, smoothness: Smoothness));
-            result.Add(new Arc(capTiming, capTiming, x + offset,x, y - offset, y - offset * 2, Easing, type: type, smoothness: Smoothness));
-        }
+        return Type == ArcType.Solid
+            ? VoidShapes.ArcOutline(this, VoidShapes.VoidType(isDesignant))
+            : [Clone()];
     }
 
     /// <summary>深拷贝（<see cref="ArcTaps"/> 列表亦会复制）/ Deep copy, including the ArcTaps list.</summary>
@@ -146,9 +114,7 @@ public class Arc : IArc, IParseable<Arc>
     /// <exception cref="ArgumentException">timing 大于 endTiming。</exception>
     public static Arc Parse(string text)
     {
-        ArgumentNullException.ThrowIfNull(text);
-
-        var body = ChartParsing.Strip(text.Trim(), "arc(", ";", "arc");
+        var body = ChartParsing.Strip(text, "arc(", ";", "arc");
 
         // 分离主参数与尾部弧点块 / Separate the main arguments from the trailing arctap block.
         var close = body.IndexOf(')');
@@ -177,7 +143,7 @@ public class Arc : IArc, IParseable<Arc>
     /// <summary>尝试反序列化 / Tries to deserialize；失败时返回 false 而不抛异常 / returns false instead of throwing.</summary>
     public static bool TryParse(string? text, [NotNullWhen(true)] out Arc? value)
     {
-        return ChartParsing.TryParse(text, Parse, out value);
+        return ChartParsing.TryParse(text, out value);
     }
 
     /// <summary>序列化为 Arcaea 谱面语句 / Serializes to the Arcaea chart statement <c>arc(...);</c>。</summary>
