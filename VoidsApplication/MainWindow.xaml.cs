@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.IO;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
@@ -11,8 +12,9 @@ namespace VoidsApplication;
 /// <summary>处理三个生成页面的输入和共享输出 / Handles input and shared output for the three generator pages.</summary>
 public partial class MainWindow : Window
 {
-    /// <summary>当前版本 / Current version（与 VoidsWeb 一致）。</summary>
-    private const string Version = "1.5.0a";
+    /// <summary>显示构建时写入的产品版本 / Displays the product version supplied at build time.</summary>
+    private static readonly string Version = typeof(MainWindow).Assembly
+        .GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
 
     public MainWindow()
     {

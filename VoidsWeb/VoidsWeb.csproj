@@ -5,7 +5,7 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <RootNamespace>VoidsWeb</RootNamespace>
-        <!-- 带后缀的版本与 Program.Version 和 README 保持一致 / Match the display version in Program and README. -->
+        <!-- 网页读取产品版本，标签构建会覆盖默认值 / The page displays the product version overridden in tag builds. -->
         <Version>1.5.0</Version>
         <AssemblyVersion>1.5.0.0</AssemblyVersion>
         <FileVersion>1.5.0.0</FileVersion>

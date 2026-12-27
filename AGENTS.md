@@ -52,9 +52,15 @@ dotnet run --project VoidsApplication
 
 ## 发版
 
-逐个核对 `.csproj`。`Version`、`AssemblyVersion`、`FileVersion` 保持纯数字，字母后缀放在 `InformationalVersion`。`IncludeSourceRevisionInInformationalVersion` 设为 `false`，使产品版本不附加 Git 提交号。界面版本另由 `Program.Version`（替换网页 `__VERSION__`）和 `MainWindow.Version` 控制，发版时与 Web README 一起核对。控制台单独管理版本，要求全项目统一时也要更新 `VoidsConsole.csproj`。
+[发布工作流](.github/workflows/release.yml) 在推送新版本标签时运行。`1.6.0a`、`1.6.0` 和带小写 `v` 前缀的写法均发布为正式版，形如 `1.6.0-rc.1` 的标签发布为预发布版。标签删除、移动和普通分支推送不发布。手动运行只生成试用包。
 
-本地打包前将 PowerShell 变量 `$version` 设为目标版本（含后缀）。两个程序分别输出到上级目录的 `Publish/` 下，仓库内的 `publish/` 存放历史包。
+[打包脚本](scripts/Build-Release.ps1) 在构建时用标签覆盖版本，去掉开头的 `v`。`Version`、`AssemblyVersion`、`FileVersion` 保持纯数字，`InformationalVersion` 带后缀。`IncludeSourceRevisionInInformationalVersion` 保持 `false`。Web 和 WPF 从各自程序集读取产品版本，脚本只改发布目录内的 Web README。普通本地构建仍以各 `.csproj` 为准，更新默认值时同步检查 [Web README](VoidsWeb/README.md)。
+
+工作流在 Windows 上构建解决方案、运行 VoidsConsole，并将两个 win-x64 ZIP 作为构建产物保留 7 天。只有发布任务拥有 `contents: write`，它会核对标签仍指向本次构建的提交，并跳过已有 Release。验证打包时可用 `workflow_dispatch` 试包。
+
+本地打包前将 PowerShell 变量 `$version` 设为目标版本（含后缀）。在 PowerShell 7.3 及以上可运行 `./scripts/Build-Release.ps1 -Tag $version -OutputDirectory "../Publish/$version"` 复现 CI 打包，输出目录需为空。两个程序分别输出到上级目录的 `Publish/` 下，仓库内的 `publish/` 存放历史包。
+
+如需按项目文件中的默认版本单独发布，仍可使用以下命令。
 
 ```powershell
 dotnet publish VoidsWeb -c Release -r win-x64 -o "../Publish/$version/VoidsWeb"

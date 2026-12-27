@@ -69,6 +69,21 @@ Console.WriteLine(result.Text);
 
 更多示例见 [VoidsConsole](VoidsConsole/Program.cs)。通过 HTTP 调用时，请参阅 [VoidsWeb 的请求与响应示例](VoidsWeb/README.md#api)。
 
+## 发布新版本
+
+将版本标签推到 GitHub 后，[Release 工作流](.github/workflows/release.yml) 会在 Windows 上构建解决方案并运行 `VoidsConsole`。检查通过后，它会分别打包桌面版和网页版，生成发布说明，并把两个 win-x64 ZIP 附到同一个 Release。
+
+在准备发布的提交上创建一个未使用过的标签。例如，发布 `1.6.0a` 可以运行以下命令。
+
+```powershell
+git tag -a 1.6.0a -m "Voids 1.6.0a"
+git push origin refs/tags/1.6.0a
+```
+
+- `1.6.0a` 和 `1.6.0` 发布为正式版。带连字符的 `1.6.0-rc.1` 发布为预发布版。可加小写 `v` 前缀，程序和 ZIP 文件名会省略这个前缀。
+- 标签决定发布包中的版本号，无需手改源码。普通分支推送不会发版，已有 Release 不会被覆盖。
+- 仅需试包时，在 [Actions → Release](https://github.com/MoYiZiPhilament/Voids/actions/workflows/release.yml) 点击 **Run workflow**。可以填写模拟标签，留空则使用 Web 项目默认版本。手动运行只生成可下载的构建产物，不创建标签或 Release。
+
 ## 许可证与图标来源
 
 Voids 的源代码采用 [Apache License 2.0](LICENSE)（`Apache-2.0`）授权。

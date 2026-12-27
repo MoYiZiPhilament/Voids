@@ -1,3 +1,4 @@
+using System.Reflection;
 using VoidsWeb.Api;
 
 namespace VoidsWeb;
@@ -6,7 +7,8 @@ namespace VoidsWeb;
 public static class Program
 {
     private const string ListenUrl = "http://localhost:8801";
-    private const string Version = "1.5.0a";
+    private static readonly string Version = typeof(Program).Assembly
+        .GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
 
     public static void Main(string[] args)
     {
